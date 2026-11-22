@@ -218,13 +218,13 @@
   .shell.nutri-split-wide{ max-width:none; }
   #view-nutri.split-mode{ grid-template-columns:1fr; }
   #view-nutri.split-mode > .sidebar{ display:none; }
-  #nutri-main.split-mode{ display:grid; grid-template-columns:1fr 1fr; gap:24px; align-items:start; }
+  #nutri-main.split-mode{ display:grid; grid-template-columns:1fr 1fr; grid-auto-flow:row dense; gap:24px; align-items:start; }
   #nutri-main.split-mode > .patient-header,
   #nutri-main.split-mode > .tabs-row,
   #nutri-main.split-mode > .nutri-split-controls{ grid-column:1 / -1; }
   #nutri-main.split-mode > .tab-panel{ display:none; }
-  #nutri-main.split-mode > .tab-panel.split-pane-left{ display:block; grid-column:1; min-width:0; }
-  #nutri-main.split-mode > .tab-panel.split-pane-right{ display:block; grid-column:2; min-width:0; }
+  #nutri-main.split-mode > .tab-panel.split-pane-left{ display:block; grid-column:1; min-width:0; margin-top:0; }
+  #nutri-main.split-mode > .tab-panel.split-pane-right{ display:block; grid-column:2; min-width:0; margin-top:0; }
   #nutri-main.split-mode > .tab-panel.split-pane-left,
   #nutri-main.split-mode > .tab-panel.split-pane-right{
     max-height:calc(100vh - 150px); overflow-y:auto; overflow-x:auto; padding-right:6px;
