@@ -767,7 +767,7 @@
 
   /* ---------- Piano (vista paziente): percorso della giornata, una card per pasto ----------
      Niente kcal per singolo pasto/alimento — solo il totale kcal della giornata, sopra al percorso. */
-  .pp-day{ font-family:var(--font-display); font-size:16px; font-weight:600; margin:2px 0 3px; }
+  .pp-day{ font-family:var(--font-display); font-size:16px; font-weight:600; margin:2px 0 16px; }
   .pp-day-sub{ font-size:12px; color:var(--ink-faint); margin-bottom:16px; }
   .pp-item{ display:flex; gap:11px; }
   .pp-rail{ display:flex; flex-direction:column; align-items:center; flex:none; }
@@ -4783,6 +4783,8 @@
   }
 
   /* ================= CREA PIANO ================= */
+  let CP_ETICHETTE = {};
+  function cpEtichetta_(m){ return (CP_ETICHETTE && CP_ETICHETTE[m]) || m; }
   const CP_MEALS = ['Colazione','Spuntino mattina','Pranzo','Spuntino pomeriggio','Cena','Dopo cena'];
   const CP_GIORNI = ['Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato','Domenica'];
   const CP_GIORNI_SHORT = {'Lunedì':'LUN','Martedì':'MAR','Mercoledì':'MER','Giovedì':'GIO','Venerdì':'VEN','Sabato':'SAB','Domenica':'DOM'};
@@ -5162,13 +5164,14 @@
 
   // soloAttivo: stessa logica di loadPiano qui sopra, applicata al piano "Crea piano".
   async function loadPianoStrutturato(codice, soloAttivo){
-    CP_MODO = 'ufficiale'; CP_PLAN_UFF = null;
+    CP_MODO = 'ufficiale'; CP_PLAN_UFF = null; CP_ETICHETTE = {};
     try{
       const params = { codice: SESSION.codice, paziente: codice };
       if(soloAttivo) params.soloAttivo = '1';
       const res = await apiGet('pianoStrutturato', params);
       if(res.ok && res.attivo && res.attivo.Plan){
         CP_PLAN = res.attivo.Plan;
+        CP_ETICHETTE = res.attivo.Etichette || {};
         CP_GIORNI.forEach(g => { if(!CP_PLAN[g]) CP_PLAN[g] = {}; CP_MEALS.forEach(m => { if(!CP_PLAN[g][m]) CP_PLAN[g][m] = []; }); });
         CP_TARGET = Object.assign(cpEmptyTarget(), res.attivo.Target||{});
         CP_ATTIVO_DATA = res.attivo.Data || null;
@@ -5277,7 +5280,7 @@
       return `
         <div class="cp-meal-card" data-meal="${cpEsc(m)}">
           <div class="cp-meal-head">
-            <div class="cp-meal-name">${m}</div>
+            <div class="cp-meal-name">${cpEsc(cpEtichetta_(m))}</div>
             <div class="cp-meal-head-right">
               <button type="button" class="cp-btn-dup-meal" data-meal="${cpEsc(m)}" title="Duplica questo pasto su un altro giorno">Duplica ${CP_ICON_DUP}</button>
             </div>
@@ -6569,6 +6572,7 @@
       if(soloAttivo) params.soloAttivo = '1';
       const res = await apiGet('piano', params);
       currentPlan = res.ok ? res.attivo : null;
+      CP_ETICHETTE = (res.ok && res.attivo && res.attivo.Etichette) || {};
       currentPlanHistory = res.ok ? res.storico : [];
       pianoLoadError = res.ok ? null : (res.error || 'Errore nel caricamento del piano.');
     } catch(err){
@@ -7511,14 +7515,13 @@
           ${ultimo ? '' : '<div class="pp-linea"></div>'}
         </div>
         <div class="pp-meal">
-          <div class="pp-meal-head">${cpEsc(m)}</div>
+          <div class="pp-meal-head">${cpEsc(cpEtichetta_(m))}</div>
           ${rows}
         </div>
       </div>`;
     }).join('');
     cardEl.innerHTML = `
       <div class="pp-day">${cpState.day}</div>
-      <div class="pp-day-sub num">${cpFmt(dayTotals.kcal)} kcal in totale</div>
       ${itemsHtml || '<p style="font-size:12.5px; color:var(--ink-faint);">Nessun pasto compilato per questo giorno.</p>'}
     `;
     // Toccando un alimento del piano si apre la sua scheda, già con la quantità di quel pasto
@@ -8978,11 +8981,11 @@
   function pgHtmlPiano_(piano){
     const sezDerivata = nome => {
       const opz = piano.derivati[nome] || [];
-      if(!opz.length) return `<div class="pg-sezione"><h4>${cpEsc(nome)}</h4><p class="pg-vuoto">Nessuna opzione trovata nel piano settimanale per questo pasto.</p></div>`;
-      return `<div class="pg-sezione"><h4>${cpEsc(nome)}</h4>${opz.map(pgHtmlOpzioneDerivata_).join('')}</div>`;
+      if(!opz.length) return `<div class="pg-sezione"><h4>${cpEsc(cpEtichetta_(nome))}</h4><p class="pg-vuoto">Nessuna opzione trovata nel piano settimanale per questo pasto.</p></div>`;
+      return `<div class="pg-sezione"><h4>${cpEsc(cpEtichetta_(nome))}</h4>${opz.map(pgHtmlOpzioneDerivata_).join('')}</div>`;
     };
-    const sezFissa = (nome, opz) => `<div class="pg-sezione"><h4>${cpEsc(nome)}</h4>${opz.map(pgHtmlOpzioneFissa_).join('')}</div>`;
-    const sezEquivalenza = (nome, righe) => `<div class="pg-sezione"><h4>${cpEsc(nome)}</h4>${righe.length ? righe.map(r => `<div class="pg-opzione"><div class="pg-opzione-testo">${cpEsc(r.alimento)} — ${cpFmt(r.grammi)} g</div></div>`).join('') : '<p class="pg-vuoto">Nessuna riga impostata (Impostazioni → Sostituzioni).</p>'}</div>`;
+    const sezFissa = (nome, opz) => `<div class="pg-sezione"><h4>${cpEsc(cpEtichetta_(nome))}</h4>${opz.map(pgHtmlOpzioneFissa_).join('')}</div>`;
+    const sezEquivalenza = (nome, righe) => `<div class="pg-sezione"><h4>${cpEsc(cpEtichetta_(nome))}</h4>${righe.length ? righe.map(r => `<div class="pg-opzione"><div class="pg-opzione-testo">${cpEsc(r.alimento)} — ${cpFmt(r.grammi)} g</div></div>`).join('') : '<p class="pg-vuoto">Nessuna riga impostata (Impostazioni → Sostituzioni).</p>'}</div>`;
     return `
       <div class="pg-riepilogo">
         <div><b>Verdure</b>${cpFmt(piano.verdure)} g (sempre fisso)</div>
@@ -9203,11 +9206,11 @@
       const opz = derivati[nome];
       if(nome === 'Dopo cena' && !opz.length) return '';
       return `
-        <div class="pg-section-title">${cpEsc(nome)} <span class="pg-tag">${opz.length} opzion${opz.length===1?'e':'i'}</span></div>
+        <div class="pg-section-title">${cpEsc(cpEtichetta_(nome))} <span class="pg-tag">${opz.length} opzion${opz.length===1?'e':'i'}</span></div>
         <div class="pg-card">${opz.length ? opz.map((o,i) => pgHtmlOpzioneDerivataStampa_(o, i+1)).join('') : '<div class="pg-opzione-vuoto">/</div>'}</div>`;
     };
     const sezFissaPagina = (nome, opz) => `
-      <div class="pg-section-title">${cpEsc(nome)} <span class="pg-tag">${opz.length} opzion${opz.length===1?'e':'i'}</span></div>
+      <div class="pg-section-title">${cpEsc(cpEtichetta_(nome))} <span class="pg-tag">${opz.length} opzion${opz.length===1?'e':'i'}</span></div>
       <div class="pg-card">${opz.map((o,i) => pgHtmlOpzioneFissaStampa_(o, i+1, piano.verdure, piano.olioPerPasto)).join('')}</div>`;
 
     // Numero di pagina calcolato qui (non dal browser): ogni .pg-pagina corrisponde esattamente
