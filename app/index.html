@@ -3064,10 +3064,6 @@
             <div id="p-piano-struct" style="display:none;">
               <div class="chip-row" id="p-piano-day-chips"></div>
               <div id="p-piano-day-card"></div>
-              <div class="p-card">
-                <div class="p-card-top"><h4>Media settimanale</h4></div>
-                <div id="p-piano-week-range" style="font-size:12.8px; color:var(--ink-soft);"></div>
-              </div>
             </div>
           </div>
 
@@ -3497,7 +3493,7 @@
     return isNaN(n) ? null : n;
   }
   function fmtDateLabelYY(d){ return d.toLocaleDateString('it-IT', {day:'numeric', month:'short'}) + ' ' + String(d.getFullYear()).slice(-2); }
-  function fmtDateLabel(d){ return d.toLocaleDateString('it-IT', {day:'numeric', month:'short'}); }
+  function fmtDateLabel(d){ return String(d.getDate()).padStart(2,'0') + '/' + String(d.getMonth()+1).padStart(2,'0'); }
   function fmtDateFull(d){ return d.toLocaleDateString('it-IT', {day:'numeric', month:'long', year:'numeric'}); }
   function fmtDateShort(d){ return d.toLocaleDateString('it-IT', {day:'numeric', month:'short', year:'2-digit'}); }
 
@@ -4556,6 +4552,33 @@
     });
     document.body.appendChild(ov);
   }
+  // Punti in cui è lecito spezzare una pagina troppo lunga (altezze in px CSS, dall'alto della pagina):
+  // il fondo di ogni opzione, riga di tabella, paragrafo o riquadro — come fa la stampa da computer
+  // con "break-inside: avoid" — così il PDF non taglia mai una riga a metà.
+  function pdfPuntiTaglio_(el){
+    const top = el.getBoundingClientRect().top;
+    const punti = [];
+    el.querySelectorAll('.pg-opzione, .pg-glossario-riga, .pg-intro-punto, .pg-equiv-table tr, .pg-card, .pg-section-sub').forEach(n => {
+      const b = n.getBoundingClientRect().bottom - top;
+      if(b > 4) punti.push(b);
+    });
+    return punti.sort((a, b) => a - b);
+  }
+  // Calcola dove tagliare un'immagine alta "totale" in pagine alte al massimo "pagina" (stesse unità).
+  function pdfTagliPagina_(totale, pagina, punti){
+    const tagli = [0];
+    let inizio = 0;
+    while(totale - inizio > pagina + 0.5){
+      const limite = inizio + pagina;
+      let taglio = 0;
+      for(const b of punti){ if(b <= limite + 0.5 && b > inizio + pagina * 0.3) taglio = b; }
+      if(!taglio) taglio = limite;
+      tagli.push(taglio);
+      inizio = taglio;
+    }
+    tagli.push(totale);
+    return tagli;
+  }
   // tipo: 'pg' (Piano Generico, A4 verticale, una immagine per pagina), 'cf' (Confronto controlli,
   // A4 verticale, una pagina) oppure 'pt' (Piano Settimanale, A4 orizzontale, una pagina).
   async function pdfDaHtml_(tipo, html, nomeFile){
@@ -4584,19 +4607,24 @@
         if(tipo !== 'pg' && h > altMax){ w = largMax * altMax / h; h = altMax; }
         const x = mx + (largMax - w) / 2;
         const pxPagina = Math.round(canvas.height * altMax / h);   // altezza (px) di una pagina intera
-        const nPag = tipo === 'pg' && h > altMax + 0.5 ? Math.ceil(canvas.height / pxPagina) : 1;
-        for(let k = 0; k < nPag; k++){
+        const lungaPg = tipo === 'pg' && h > altMax + 0.5;
+        // Pagina più alta del foglio: si spezza tra un'opzione e l'altra (mai a metà riga).
+        const scala = canvas.height / el.offsetHeight;
+        const tagli = lungaPg
+          ? pdfTagliPagina_(canvas.height, pxPagina, pdfPuntiTaglio_(el).map(v => Math.round(v * scala)))
+          : [0, canvas.height];
+        for(let k = 0; k < tagli.length - 1; k++){
           if(!primo) pdf.addPage();
           primo = false;
-          if(nPag === 1){
+          if(!lungaPg){
             pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', x, my, w, h);
           } else {
             const parte = document.createElement('canvas');
-            const alt = Math.min(pxPagina, canvas.height - k * pxPagina);
+            const alt = Math.max(1, tagli[k + 1] - tagli[k]);
             parte.width = canvas.width; parte.height = alt;
             const cx = parte.getContext('2d');
             cx.fillStyle = '#fff'; cx.fillRect(0, 0, parte.width, parte.height);
-            cx.drawImage(canvas, 0, k * pxPagina, canvas.width, alt, 0, 0, canvas.width, alt);
+            cx.drawImage(canvas, 0, tagli[k], canvas.width, alt, 0, 0, canvas.width, alt);
             pdf.addImage(parte.toDataURL('image/jpeg', 0.92), 'JPEG', x, my, w, alt / canvas.width * w);
           }
         }
@@ -5043,6 +5071,18 @@
       categoria: cat,
       items: perCategoria[cat].sort((a,b) => a.nome.localeCompare(b.nome, 'it')),
     }));
+  }
+  // Le uova si contano a pezzi, non a grammi: 60 g = 1 uovo (solo l'alimento "Uova", non albume/tuorlo).
+  function cpNumeroUova_(g){ return Math.max(1, Math.round(g/60)); }
+  function cpEUovo_(nome){ return String(nome||'').trim().toLowerCase() === 'uova'; }
+  function cpFmtSpesaQtaItem_(it){
+    if(cpEUovo_(it.nome)){ const n = cpNumeroUova_(it.grammi); return n + (n === 1 ? ' uovo' : ' uova'); }
+    return cpFmtSpesaQta(it.grammi);
+  }
+  function cpFmtQtaPiano_(item){
+    const f = CP_FOODS_BY_ID[item.id];
+    if(f && cpEUovo_(f.nome)){ const n = cpNumeroUova_(item.g); return n + (n === 1 ? ' uovo' : ' uova'); }
+    return cpFmt(item.g) + ' g';
   }
   function cpFmtSpesaQta(g){
     if(g >= 1000) return (Math.round(g/100)/10).toString().replace('.', ',') + ' kg';
@@ -5950,7 +5990,7 @@
       : 'Il piano di questo paziente non contiene ancora alimenti: componi almeno un pasto per generare la lista.';
     document.getElementById('cp-spesa-nutri-list').innerHTML = lista.map(cat => `
       <div class="cp-spesa-cat-head">${cpEsc(cat.categoria)}</div>
-      ${cat.items.map(it => `<div class="cp-spesa-item"><span>${cpEsc(it.nome)}</span><span class="num">${cpFmtSpesaQta(it.grammi)}</span></div>`).join('')}
+      ${cat.items.map(it => `<div class="cp-spesa-item"><span>${cpEsc(it.nome)}</span><span class="num">${cpFmtSpesaQtaItem_(it)}</span></div>`).join('')}
     `).join('');
     document.getElementById('cp-modal-overlay').style.display = 'flex';
   }
@@ -6964,7 +7004,7 @@
         </span>
         <input type="checkbox" ${CP_SPESA_CHECKED.has(it.id) ? 'checked' : ''}>
         <span class="spesa-list-row-body">
-          <span class="spesa-list-row-nome ${CP_SPESA_CHECKED.has(it.id) ? 'checked' : ''}">${cpEsc(it.nome)}</span>
+          <span class="spesa-list-row-nome ${CP_SPESA_CHECKED.has(it.id) ? 'checked' : ''}">${cpEsc(cpNomeSenzaMix_(it.nome))}</span>
           <span class="spesa-list-row-cat">${cpEsc(it.categoria||'Altro')}</span>
         </span>
         <button type="button" class="spesa-list-row-remove" title="Rimuovi dalla lista">
@@ -7106,10 +7146,10 @@
       <div class="spesa-list-row readonly" data-id="${cpEsc(it.id)}">
         <input type="checkbox" ${CP_SPESA_AUTO_CHECKED.has(it.id) ? 'checked' : ''}>
         <span class="spesa-list-row-body">
-          <span class="spesa-list-row-nome ${CP_SPESA_AUTO_CHECKED.has(it.id) ? 'checked' : ''}">${cpEsc(it.nome)}</span>
+          <span class="spesa-list-row-nome ${CP_SPESA_AUTO_CHECKED.has(it.id) ? 'checked' : ''}">${cpEsc(cpNomeSenzaMix_(it.nome))}</span>
           <span class="spesa-list-row-cat">${cpEsc(it.categoria)}</span>
         </span>
-        <span class="spesa-list-row-qta ${CP_SPESA_AUTO_CHECKED.has(it.id) ? 'checked' : ''}">${cpFmtSpesaQta(it.grammi)}</span>
+        <span class="spesa-list-row-qta ${CP_SPESA_AUTO_CHECKED.has(it.id) ? 'checked' : ''}">${cpFmtSpesaQtaItem_(it)}</span>
       </div>
     `).join('');
     listEl.querySelectorAll('.spesa-list-row').forEach(row => {
@@ -7256,7 +7296,7 @@
       <div class="alimento-card" data-id="${cpEsc(f.id)}">
         <div class="alimento-thumb">${cpThumbAlimentoHtml(f)}</div>
         <div class="alimento-card-body">
-          <div class="alimento-card-nome">${cpEsc(f.nome)}</div>
+          <div class="alimento-card-nome">${cpEsc(cpNomeSenzaMix_(f.nome))}</div>
           <div class="alimento-card-cat">${cpEsc(f.categoria||'—')}</div>
         </div>
         <button type="button" class="alimento-card-add ${inLista ? 'in-lista' : ''}" data-id="${cpEsc(f.id)}" title="${inLista ? 'Nella lista della spesa' : 'Aggiungi alla lista della spesa'}">
@@ -7339,7 +7379,8 @@
     const f = CP_FOODS_BY_ID[id];
     if(!f) return;
     CP_DETTAGLIO_APERTO_ID = id;
-    const { base, marca } = cpSplitNomeMarca(f.nome);
+    const { base: baseGrezza, marca } = cpSplitNomeMarca(f.nome);
+    const base = cpNomeSenzaMix_(baseGrezza);
     document.getElementById('p-modal-alimento-thumb').innerHTML = cpThumbAlimentoHtml(f);
     document.getElementById('p-modal-alimento-eyebrow').textContent = (f.categoria||'—').toUpperCase();
     document.getElementById('p-modal-alimento-nome').textContent = base;
@@ -7382,7 +7423,7 @@
     if(!id) return;
     CP_CONFRONTO_PRIMO_ID = id;
     const f = CP_FOODS_BY_ID[id];
-    document.getElementById('p-confronto-ricerca-primo-nome').textContent = f ? cpSplitNomeMarca(f.nome).base : '';
+    document.getElementById('p-confronto-ricerca-primo-nome').textContent = f ? cpNomeSenzaMix_(cpSplitNomeMarca(f.nome).base) : '';
     document.getElementById('confronto-ricerca-input').value = '';
     renderRicercaConfronto();
     document.getElementById('p-modal-alimento-view').style.display = 'none';
@@ -7405,7 +7446,7 @@
       <div class="alimento-card" data-id="${cpEsc(f.id)}">
         <div class="alimento-thumb">${cpThumbAlimentoHtml(f)}</div>
         <div class="alimento-card-body">
-          <div class="alimento-card-nome">${cpEsc(f.nome)}</div>
+          <div class="alimento-card-nome">${cpEsc(cpNomeSenzaMix_(f.nome))}</div>
           <div class="alimento-card-cat">${cpEsc(f.categoria||'—')}</div>
         </div>
       </div>
@@ -7426,7 +7467,7 @@
     const colHtml = (f, altro) => `
       <div>
         <div class="alimento-thumb" style="margin:0 auto 8px;">${cpThumbAlimentoHtml(f)}</div>
-        <div class="confronto-col-head" style="text-align:center;">${cpEsc(cpSplitNomeMarca(f.nome).base)}</div>
+        <div class="confronto-col-head" style="text-align:center;">${cpEsc(cpNomeSenzaMix_(cpSplitNomeMarca(f.nome).base))}</div>
         ${CP_NUTRIENTI.map(n => {
           const v = cpValoreAlimento(f, n.key);
           const vAltro = cpValoreAlimento(altro, n.key);
@@ -7459,8 +7500,8 @@
         const f = CP_FOODS_BY_ID[item.id];
         return `<div class="pp-row" data-id="${cpEsc(item.id)}" data-g="${item.g}">
           <span class="pp-dot"></span>
-          <span class="pp-row-nome">${cpEsc(f ? cpNomeSenzaMarca(f.nome) : 'Alimento')}</span>
-          <span class="pp-qty num">${cpFmt(item.g)} g</span>
+          <span class="pp-row-nome">${cpEsc(f ? cpNomeSenzaMix_(cpNomeSenzaMarca(f.nome)) : 'Alimento')}</span>
+          <span class="pp-qty num">${cpFmtQtaPiano_(item)}</span>
         </div>`;
       }).join('');
       const ultimo = idx === mealsConPasti.length - 1;
@@ -7486,15 +7527,6 @@
       row.addEventListener('click', () => apriDettaglioAlimento(row.dataset.id, Number(row.dataset.g)));
     });
 
-    // Solo la media settimanale (niente minimi/massimi): kcal, carboidrati, proteine, grassi.
-    const avg = cpComputeWeekAverage();
-    document.getElementById('p-piano-week-range').innerHTML = `
-      <div style="display:flex; flex-direction:column; gap:7px;">
-        <div style="display:flex; justify-content:space-between;"><span>Kcal</span><span class="num" style="font-weight:600;">${cpFmt(avg.kcal)}</span></div>
-        <div style="display:flex; justify-content:space-between;"><span>Carboidrati</span><span class="num" style="font-weight:600;">${cpFmt(avg.carb)} g</span></div>
-        <div style="display:flex; justify-content:space-between;"><span>Proteine</span><span class="num" style="font-weight:600;">${cpFmt(avg.prot)} g</span></div>
-        <div style="display:flex; justify-content:space-between;"><span>Grassi</span><span class="num" style="font-weight:600;">${cpFmt(avg.grassi)} g</span></div>
-      </div>`;
   }
 
   // Stessa lettura del piano composto con "Crea piano", ma mostrata nella scheda "Piano alimentare"
@@ -7528,7 +7560,7 @@
         const f = CP_FOODS_BY_ID[item.id];
         const c = cpComputeItem(item);
         return `<div class="pns-row" data-id="${cpEsc(item.id)}" data-g="${item.g}" style="display:flex; justify-content:space-between; gap:8px; font-size:12.5px; padding:3px 0; cursor:pointer;">
-          <span>${cpEsc(f ? f.nome : 'Alimento')} <span style="color:var(--ink-faint);">· ${cpFmt(item.g)} g</span></span>
+          <span>${cpEsc(f ? f.nome : 'Alimento')} <span style="color:var(--ink-faint);">· ${cpFmtQtaPiano_(item)}</span></span>
           <span class="num" style="color:var(--ink-faint); flex:none;">${cpFmt(c.kcal)} kcal</span>
         </div>`;
       }).join('');
@@ -7573,7 +7605,12 @@
   function renderAndamentoTiles(){
     const el = document.getElementById('p-andamento-tiles');
     if(!el) return;
-    el.innerHTML = MIS_CATEGORIE.map(cat => `
+    // Plicometria e BIA compaiono solo se il paziente ha almeno un dato registrato.
+    const categorieVisibili = MIS_CATEGORIE.filter(cat => {
+      if(cat.key !== 'plicometria' && cat.key !== 'bia') return true;
+      return cat.metriche.some(k => METRICS[k] && METRICS[k].values && METRICS[k].values.length);
+    });
+    el.innerHTML = categorieVisibili.map(cat => `
       <button type="button" class="andamento-tile" data-cat="${cat.key}">
         <span class="andamento-tile-icon">${ANDAMENTO_TILE_ICONS[cat.key]||''}</span>
         <span>
@@ -7803,7 +7840,7 @@
       let matchIngrediente = '';
       if(termine && !r.nome.toLowerCase().includes(termine)){
         const ing = r.ingredienti.filter(i => i.id).map(i => CP_FOODS_BY_ID[i.id]).find(f => f && f.nome.toLowerCase().includes(termine));
-        if(ing) matchIngrediente = `Contiene: ${cpEsc(cpSplitNomeMarca(ing.nome).base)}`;
+        if(ing) matchIngrediente = `Contiene: ${cpEsc(cpNomeSenzaMix_(cpSplitNomeMarca(ing.nome).base))}`;
       }
       return `
       <div class="ricetta-card" data-riga="${cpEsc(r.riga)}">
@@ -7871,7 +7908,7 @@
       return `
       <div class="ricetta-ingrediente-row" data-id="${cpEsc(ing.id)}">
         <span class="ricetta-ingrediente-nome">
-          ${cpEsc(ing.food ? cpSplitNomeMarca(ing.food.nome).base : ing.id)}
+          ${cpEsc(ing.food ? cpNomeSenzaMix_(cpSplitNomeMarca(ing.food.nome).base) : ing.id)}
           <span class="ricetta-ingrediente-fonte ${ing.daPiano?'dal-piano':''}">${cpEsc(ing.fonteEtichetta)}</span>
         </span>
         <span class="ricetta-ingrediente-qta">${cpFmt(gScalato)} g</span>
