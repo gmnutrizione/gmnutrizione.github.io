@@ -1125,7 +1125,10 @@
   /* min-height serve solo in stampa per far coincidere la copertina con un intero foglio A4: a
      schermo, sul telefono, lascerebbe un enorme spazio vuoto prima del resto del contenuto. */
   .pg-doc .pg-cover{ display:flex; flex-direction:column; justify-content:space-between; padding:40px 4px 40px; }
-  @media print{ .pg-doc .pg-cover{ min-height:263mm; } }
+  /* Altezza FISSA e un po' sotto l'area stampabile (263mm): con min-height pari al foglio, un
+     arrotondamento o un margine diverso del browser (es. Mac) spingeva la frase in fondo sulla
+     pagina dopo. Così la copertina sta sempre in un solo foglio. */
+  @media print{ .pg-doc .pg-cover{ height:255mm; min-height:0; overflow:hidden; break-inside:avoid; page-break-inside:avoid; } }
   .pg-doc .pg-cover-top{ display:flex; justify-content:space-between; align-items:flex-start; gap:14px; }
   .pg-doc .pg-cover-identity{ text-align:left; font-size:15px; color:var(--pg-ink-soft); line-height:1.9; }
   .pg-doc .pg-cover-identity b{ color:var(--pg-ink); font-weight:600; }
