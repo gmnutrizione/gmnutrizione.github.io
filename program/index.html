@@ -9493,8 +9493,11 @@
       if(opzioni && opzioni.length > 1 && !opts.contenutoPerGiorno && !inTesto) pastiConPiuOpzioni.push(pasto);
       const mostrate = new Set();
       const testoOpzione = (o, n) => {
-        if(mostrate.has(n)) return `<div class="ps-entry-text ps-ascelta">A scelta</div>`;
-        mostrate.add(n);
+        // Opzione singola: nessuna scelta da fare, quindi si scrive in tutte le caselle.
+        if(opzioni.length > 1){
+          if(mostrate.has(n)) return `<div class="ps-entry-text ps-ascelta">A scelta</div>`;
+          mostrate.add(n);
+        }
         const tit = opts.titoli && opts.titoli[o.chiave];
         const badge = opzioni.length > 1 ? `<span class="ps-opzione-badge">Opzione ${n}</span><br>` : '';
         return `<div class="ps-entry-text">${badge}${tit ? `<b class="ps-opz-titolo">${cpEsc(tit)}</b><br>` : ''}${psTestoOpzione_(o)}</div>`;
