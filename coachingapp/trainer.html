@@ -82,9 +82,11 @@ td input[readonly]{color:#555}
 #tab td{vertical-align:top}
 #tab tr.gb td{background:#eee;font-weight:700;padding:5px 6px;border-top:2px solid #ccc}
 #tab tr.gb td.gd{font-weight:600}
-.ex{display:block;line-height:1.25;padding:1px 4px 5px;font-size:11px;color:#333}
-.ex .sr{display:block;font-variant-numeric:tabular-nums}.ex .sr b{font-weight:700}
-.ex .no{display:block;font-size:10px;color:#999;font-style:italic}
+.ec{padding:1px 4px!important;line-height:1.3;font-size:11px;color:#333;overflow:hidden;background:#fafafa;border-left:1px solid #eee}
+.ec span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ec .l2{font-size:10px;color:#888}.ec .nx{color:#bbb}
+.ec b{font-weight:700}
+th.he{background:#1b4d2e}
 .dtp{display:inline-block;font-size:11px;font-weight:700;color:#1b7a3a;background:#e6f5ec;border-radius:9px;padding:1px 8px}
 .dtp.ic{color:#8a6d00;background:#fff3cd}
 
@@ -323,6 +325,7 @@ function disegna(){
   const fo2=DATI.cliente.fonte==="supabase";
   $("barra").innerHTML=`<span class="badge ${done(BLOCCO)?"b-ok":"b-in"}">${done(BLOCCO)?"Blocco completato · sola lettura":"Blocco in corso"}</span>`+
     (ed?`<label style="font-weight:600">Allenamenti nella scheda <select id="ngg">${[1,2,3,4,5,6,7].map(n=>`<option value="${n}" ${n===nGiorni()?"selected":""}>${n}</option>`).join("")}</select></label><span style="display:inline-flex;gap:6px;align-items:center"><input id="nr" type="number" min="1" max="30" value="3" style="width:64px" title="Quante righe aggiungere"><button id="nuova" class="r">+ Aggiungi righe</button></span><button id="incolla" class="l">Incolla da Excel</button><span style="color:var(--testo2);font-size:13px">Le modifiche si salvano da sole quando esci dalla cella.</span>`:"")+
+    `<button id="teseg" class="l" style="display:none" title="Mostra o nascondi le colonne con quello che il cliente ha fatto"></button>`+
     (fo2?`<button id="nblocco" class="l" style="margin-left:auto">+ Nuovo blocco</button>`:"");
   if(ed){$("nuova").onclick=()=>aggiungiRighe(Math.max(1,Math.min(30,parseInt($("nr").value)||1)));$("incolla").onclick=apriIncolla;$("ngg").onchange=cambiaGiorni}
   if(fo2)$("nblocco").onclick=nuovoBlocco;
@@ -766,7 +769,7 @@ function rigaHtml(r,isNew){
     }else h+=`<td><input data-k="${k}" value="${esc(v)}" ${ed?"":"readonly"}></td>`;
   });
   h+=`<td style="text-align:center"><input type="checkbox" data-k="bloccato" ${r.bloccato?"checked":""} ${ed?"":"disabled"} style="width:auto;padding:0"></td>`;
-  for(let i=1;i<=N;i++)h+=`<td><input data-c="${i}" value="${esc((r.carichi||{})[i])}" ${ed?"":"readonly"}>${(!isNew&&CTX.hasEx)?eseguitoHtml(r,i):""}</td>`;
+  for(let i=1;i<=N;i++){h+=`<td><input data-c="${i}" value="${esc((r.carichi||{})[i])}" ${ed?"":"readonly"}></td>`;if(CTX.hasEx)h+=isNew?`<td class="ec"></td>`:eseguitoHtml(r,i)}
   for(let i=1;i<=N;i++)h+=`<td><input data-n="${i}" value="${esc((r.note||{})[i])}" ${ed?"":"readonly"}></td>`;
   if(ed)h+=`<td class="az">${isNew?"":AZIONI}</td>`;
   return h+"</tr>";
@@ -806,28 +809,26 @@ function segnalaMancanti(){
 const nrm=t=>String(t||"").trim().toLowerCase();
 function dataIt(d){const m=String(d||"").match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[3]+"/"+m[2]:""}
 function eseguitoHtml(r,i){
-  if(!STORICO)return "";
-  const q=STORICO.filter(x=>x.blocco===BLOCCO&&x.giorno===r.giorno&&+x.sessione===i&&nrm(x.esercizio)===nrm(r.esercizio));
-  if(!q.length)return `<div class="ex"><span class="no">non ancora eseguito</span></div>`;
+  const q=(STORICO||[]).filter(x=>x.blocco===BLOCCO&&x.giorno===r.giorno&&+x.sessione===i&&nrm(x.esercizio)===nrm(r.esercizio));
+  if(!q.length)return `<td class="ec"><span class="nx">–</span></td>`;
   const x=q.find(z=>!z.in_corso)||q[0];
   const kg=String(x.kg||"").split("-").map(a=>a.trim()), rp=String(x.rep||"").split("-").map(a=>a.trim());
-  const n=Math.max(kg.length,rp.length), ser=[];
-  for(let k=0;k<n;k++){const a=kg.length===1?kg[0]:kg[k]||"", b=rp.length===1?rp[0]:rp[k]||"";
-    if(a||b)ser.push(a&&b?`<b>${esc(a)}</b>×${esc(b)}`:a?`<b>${esc(a)}</b> kg`:`${esc(b)} rep`)}
+  const n=Math.max(kg.length,rp.length), K=[], R=[];
+  for(let k=0;k<n;k++){K.push(kg.length===1?kg[0]:kg[k]||"");R.push(rp.length===1?rp[0]:rp[k]||"")}
+  const kk=K.filter(Boolean), uguali=kk.length>0&&kk.every(v=>v===kk[0]);
+  let l1="", tt="";
+  if(uguali){l1=`<b>${esc(kk[0])}</b>×${esc(R.filter(Boolean).join("·"))}`;tt=kk[0]+" kg × "+R.join("·")}
+  else if(K.some(Boolean)||R.some(Boolean)){l1=K.map((a,k)=>a&&R[k]?`<b>${esc(a)}</b>×${esc(R[k])}`:`<b>${esc(a||R[k])}</b>`).join(" ");tt=K.map((a,k)=>a+"×"+R[k]).join("  ")}
   const com=String(x.commento||"").trim(), fm=com.match(/Fatica:\s*(\d+)\/10/), resto=com.replace(/Fatica:\s*\d+\/10\.?/,"").trim();
-  let h=`<div class="ex">`;
-  if(ser.length)h+=`<span class="sr">${ser.join(" · ")}</span>`;
-  if(fm)h+=`<span class="no">Fatica ${fm[1]}/10</span>`;
-  if(resto)h+=`<span class="no">${esc(resto)}</span>`;
-  if(x.in_corso)h+=`<span class="no">in corso…</span>`;
-  return h+"</div>";
+  const l2=[fm?"Fatica "+fm[1]+"/10":"",resto,x.in_corso?"in corso":""].filter(Boolean).join(" · ");
+  return `<td class="ec" title="${esc(tt+(l2?"  |  "+l2:""))}">${l1?`<span>${l1}</span>`:""}${l2?`<span class="l2">${esc(l2)}</span>`:""}</td>`;
 }
-function bandaGiorno(g,N,cols,ed){
+function bandaGiorno(g,N,cols,ed,vis){
   let h=`<tr class="gb"><td colspan="${cols}">${esc(g)}</td>`;
   for(let i=1;i<=N;i++){
     const se=(SEDUTE||[]).find(z=>z.blocco===BLOCCO&&z.giorno===g&&+z.sessione===i);
     const ic=!se&&(STORICO||[]).some(z=>z.in_corso&&z.blocco===BLOCCO&&z.giorno===g&&+z.sessione===i);
-    h+=`<td class="gd">${se?`<span class="dtp">✓ ${esc(dataIt(se.data)||"fatto")}</span>`:ic?`<span class="dtp ic">in corso</span>`:""}</td>`;
+    h+=`<td></td>`+(vis?`<td class="gd">${se?`<span class="dtp">✓ ${esc(dataIt(se.data)||"fatto")}</span>`:ic?`<span class="dtp ic">in corso</span>`:""}</td>`:"");
   }
   return h+`<td colspan="${N+(ed?1:0)}"></td></tr>`;
 }
@@ -836,18 +837,20 @@ function disegnaTab(){
   const ed=editabile(), N=Math.max(nSett(),DATI.cliente.n_sedute||0), NG=nGiorni();
   const camp=[["giorno","Giorno",70],["ordine","Ordine",44],["gruppo","Gruppo muscolare",92],["esercizio","Esercizio",200],["variante","Variante",98],["serie","Serie",40],["rep","Rep",46],["tipo","Tipo",64],["passo","Passo",42],["recupero","Recupero",58],["video","Video",54],["prog","Progressione",128]];
   const hasEx=!!(STORICO&&STORICO.some(r=>r.blocco===BLOCCO));
-  const WB=52,WC=hasEx?160:62,WN=48,WD=62;
-  CTX={camp,N,NG,ed,hasEx};
-  const tot=camp.reduce((a,x)=>a+x[2],0)+WB+N*WC+N*WN+(ed?WD:0);
-  let h=`<colgroup>${camp.map(x=>`<col style="width:${x[2]}px">`).join("")}<col style="width:${WB}px">`+Array.from({length:N},()=>`<col style="width:${WC}px">`).join("")+Array.from({length:N},()=>`<col style="width:${WN}px">`).join("")+(ed?`<col style="width:${WD}px">`:"")+"</colgroup>";
+  let vis=hasEx; try{if(localStorage.getItem("gt_eseg")==="0")vis=false}catch(e){}
+  const tb=$("teseg"); if(tb){tb.style.display=hasEx?"":"none";tb.textContent=vis?"Eseguito: visibile":"Eseguito: nascosto";tb.onclick=()=>{try{localStorage.setItem("gt_eseg",vis?"0":"1")}catch(e){}disegnaTab()}}
+  const WB=52,WC=62,WE=122,WN=48,WD=62;
+  CTX={camp,N,NG,ed,hasEx:vis};
+  const tot=camp.reduce((a,x)=>a+x[2],0)+WB+N*WC+(vis?N*WE:0)+N*WN+(ed?WD:0);
+  let h=`<colgroup>${camp.map(x=>`<col style="width:${x[2]}px">`).join("")}<col style="width:${WB}px">`+Array.from({length:N},()=>`<col style="width:${WC}px">`+(vis?`<col style="width:${WE}px">`:"")).join("")+Array.from({length:N},()=>`<col style="width:${WN}px">`).join("")+(ed?`<col style="width:${WD}px">`:"")+"</colgroup>";
   h+="<tr>"+camp.map(x=>`<th>${x[1]}</th>`).join("")+"<th>Bloccato</th>";
-  for(let i=1;i<=N;i++)h+=`<th>Carico ${i}</th>`;
+  for(let i=1;i<=N;i++)h+=`<th>Carico ${i}</th>`+(vis?`<th class="he">Eseguito ${i}</th>`:"");
   for(let i=1;i<=N;i++)h+=`<th>Note ${i}</th>`;
   h+=(ed?"<th></th>":"")+"</tr>";
   $("tab").style.width=tot+"px";
   const righe=righeBlocco();
   let gPrec=null;
-  righe.forEach(r=>{if(hasEx&&r.giorno!==gPrec){h+=bandaGiorno(r.giorno,N,camp.length+1,ed);gPrec=r.giorno}h+=rigaHtml(r,false)});
+  righe.forEach(r=>{if(vis&&r.giorno!==gPrec){h+=bandaGiorno(r.giorno,N,camp.length+1,ed,vis);gPrec=r.giorno}h+=rigaHtml(r,false)});
   $("tab").innerHTML=h;
   if(!righe.length&&!ed)$("tab").innerHTML+=`<tr><td colspan="40" style="padding:16px">Nessun esercizio in questo blocco.</td></tr>`;
   if(!ed)return;
