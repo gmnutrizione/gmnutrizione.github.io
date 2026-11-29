@@ -79,6 +79,14 @@ td input[readonly]{color:#555}
 .kpi b{display:block;font:400 30px 'Bebas Neue',sans-serif;color:var(--nero)}
 .nota{color:var(--testo2);font-size:12px;margin-top:8px}
 .riga-g td{background:#eee;font-weight:700;padding:6px 8px}
+#tab td{vertical-align:top}
+#tab tr.gb td{background:#eee;font-weight:700;padding:5px 6px;border-top:2px solid #ccc}
+#tab tr.gb td.gd{font-weight:600}
+.ex{display:block;line-height:1.25;padding:1px 4px 5px;font-size:11px;color:#333}
+.ex .sr{display:block;font-variant-numeric:tabular-nums}.ex .sr b{font-weight:700}
+.ex .no{display:block;font-size:10px;color:#999;font-style:italic}
+.dtp{display:inline-block;font-size:11px;font-weight:700;color:#1b7a3a;background:#e6f5ec;border-radius:9px;padding:1px 8px}
+.dtp.ic{color:#8a6d00;background:#fff3cd}
 
 .chip{display:inline-block;border:1.5px solid;border-radius:999px;padding:2px 10px;font-weight:700;font-size:13px;background:#fff}
 .chip.ok{border-color:#1f9d55;color:#1f9d55}.chip.no{border-color:#E31E24;color:#E31E24}.chip.nd{border-color:#aaa;color:#888}
@@ -279,8 +287,8 @@ async function apri(cod,blocco){
   CUR=cod;
   const j=await rpc("gc_t_scheda",{p_cod:CODE,p_cl:cod});
   if(!j.ok){toast(j.errore);return}
-  DATI=j; STORICO=null; $("scheda").style.display="block";
-  rpc("gc_t_storico",{p_cod:CODE,p_cl:cod}).then(r=>{if(r&&r.ok&&CUR===cod){STORICO=r.righe;if(DATI&&DATI.cliente.codice===cod)statistiche()}}).catch(()=>{});
+  DATI=j; STORICO=null; SEDUTE=null; $("scheda").style.display="block";
+  rpc("gc_t_storico",{p_cod:CODE,p_cl:cod}).then(r=>{if(r&&r.ok&&CUR===cod){STORICO=r.righe;SEDUTE=r.sedute||[];if(DATI&&DATI.cliente.codice===cod){statistiche();const ae=document.activeElement;if(!ae||!ae.closest||!ae.closest("#tab"))disegnaTab()}}}).catch(()=>{});
   const bl=[...new Set(j.righe.map(r=>r.blocco))].sort((a,b)=>a-b);
   BLOCCO=blocco&&bl.includes(blocco)?blocco:(bl[bl.length-1]||1);
   disegna();
@@ -482,7 +490,7 @@ function caricoRiga(r){ // lista dei carichi numerici in ordine di seduta
 const ser=r=>{const n=num(r.serie);return isNaN(n)?0:n};
 
 // soglie (tabella gc_soglie su Supabase; i valori qui sono solo la copia di sicurezza)
-let SG={}, STORICO=null;
+let SG={}, STORICO=null, SEDUTE=null;
 const SGD={durata_seduta:[45,90],fond_seduta:[0,2],compl_seduta:[1,3],fond_sett:[1,4],compl_sett:[1,12],sedute_sett:[2,4],vol_mv:[8,10],vol_mev:[10,15],vol_mav:[15,25],vol_mev_cut:[10,17],vol_mav_cut:[18,22],vol_alto_cut:[22,25],fatica_bassa:[1,6],fatica_media:[7,8],sec_rep:[4,4],sec_cambio:[45,45]};
 const sg=(k,i)=>{const o=SG[k],f=i===0?"min":"max";return(o&&o[f]!=null&&!isNaN(Number(o[f])))?Number(o[f]):SGD[k][i]};
 async function caricaSoglie(){try{const j=await rpc("gc_t_soglie",{p_cod:CODE});if(j&&j.ok)SG=j.soglie||{}}catch(e){}}
@@ -758,7 +766,7 @@ function rigaHtml(r,isNew){
     }else h+=`<td><input data-k="${k}" value="${esc(v)}" ${ed?"":"readonly"}></td>`;
   });
   h+=`<td style="text-align:center"><input type="checkbox" data-k="bloccato" ${r.bloccato?"checked":""} ${ed?"":"disabled"} style="width:auto;padding:0"></td>`;
-  for(let i=1;i<=N;i++)h+=`<td><input data-c="${i}" value="${esc((r.carichi||{})[i])}" ${ed?"":"readonly"}></td>`;
+  for(let i=1;i<=N;i++)h+=`<td><input data-c="${i}" value="${esc((r.carichi||{})[i])}" ${ed?"":"readonly"}>${(!isNew&&CTX.hasEx)?eseguitoHtml(r,i):""}</td>`;
   for(let i=1;i<=N;i++)h+=`<td><input data-n="${i}" value="${esc((r.note||{})[i])}" ${ed?"":"readonly"}></td>`;
   if(ed)h+=`<td class="az">${isNew?"":AZIONI}</td>`;
   return h+"</tr>";
@@ -795,12 +803,41 @@ function segnalaMancanti(){
   el.innerHTML=`<b>⚠ ${m.size===1?"1 esercizio di questa scheda non è più":m.size+" esercizi di questa scheda non sono più"} nell'archivio</b> (evidenziati in rosso nella tabella): `+
     [...m].map(([n,g])=>`${esc(n)} <small>(giorno ${[...new Set(g)].join(", ")})</small>`).join(" · ")+`<br><small>Il cliente continua a vederli, ma senza video e senza categoria. Sostituiscili con un esercizio dell'archivio.</small>`;
 }
+const nrm=t=>String(t||"").trim().toLowerCase();
+function dataIt(d){const m=String(d||"").match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[3]+"/"+m[2]:""}
+function eseguitoHtml(r,i){
+  if(!STORICO)return "";
+  const q=STORICO.filter(x=>x.blocco===BLOCCO&&x.giorno===r.giorno&&+x.sessione===i&&nrm(x.esercizio)===nrm(r.esercizio));
+  if(!q.length)return `<div class="ex"><span class="no">non ancora eseguito</span></div>`;
+  const x=q.find(z=>!z.in_corso)||q[0];
+  const kg=String(x.kg||"").split("-").map(a=>a.trim()), rp=String(x.rep||"").split("-").map(a=>a.trim());
+  const n=Math.max(kg.length,rp.length), ser=[];
+  for(let k=0;k<n;k++){const a=kg.length===1?kg[0]:kg[k]||"", b=rp.length===1?rp[0]:rp[k]||"";
+    if(a||b)ser.push(a&&b?`<b>${esc(a)}</b>×${esc(b)}`:a?`<b>${esc(a)}</b> kg`:`${esc(b)} rep`)}
+  const com=String(x.commento||"").trim(), fm=com.match(/Fatica:\s*(\d+)\/10/), resto=com.replace(/Fatica:\s*\d+\/10\.?/,"").trim();
+  let h=`<div class="ex">`;
+  if(ser.length)h+=`<span class="sr">${ser.join(" · ")}</span>`;
+  if(fm)h+=`<span class="no">Fatica ${fm[1]}/10</span>`;
+  if(resto)h+=`<span class="no">${esc(resto)}</span>`;
+  if(x.in_corso)h+=`<span class="no">in corso…</span>`;
+  return h+"</div>";
+}
+function bandaGiorno(g,N,cols,ed){
+  let h=`<tr class="gb"><td colspan="${cols}">${esc(g)}</td>`;
+  for(let i=1;i<=N;i++){
+    const se=(SEDUTE||[]).find(z=>z.blocco===BLOCCO&&z.giorno===g&&+z.sessione===i);
+    const ic=!se&&(STORICO||[]).some(z=>z.in_corso&&z.blocco===BLOCCO&&z.giorno===g&&+z.sessione===i);
+    h+=`<td class="gd">${se?`<span class="dtp">✓ ${esc(dataIt(se.data)||"fatto")}</span>`:ic?`<span class="dtp ic">in corso</span>`:""}</td>`;
+  }
+  return h+`<td colspan="${N+(ed?1:0)}"></td></tr>`;
+}
 function disegnaTab(){
   segnalaMancanti();
   const ed=editabile(), N=Math.max(nSett(),DATI.cliente.n_sedute||0), NG=nGiorni();
   const camp=[["giorno","Giorno",70],["ordine","Ordine",44],["gruppo","Gruppo muscolare",92],["esercizio","Esercizio",200],["variante","Variante",98],["serie","Serie",40],["rep","Rep",46],["tipo","Tipo",64],["passo","Passo",42],["recupero","Recupero",58],["video","Video",54],["prog","Progressione",128]];
-  const WB=52,WC=62,WN=48,WD=62;
-  CTX={camp,N,NG,ed};
+  const hasEx=!!(STORICO&&STORICO.some(r=>r.blocco===BLOCCO));
+  const WB=52,WC=hasEx?160:62,WN=48,WD=62;
+  CTX={camp,N,NG,ed,hasEx};
   const tot=camp.reduce((a,x)=>a+x[2],0)+WB+N*WC+N*WN+(ed?WD:0);
   let h=`<colgroup>${camp.map(x=>`<col style="width:${x[2]}px">`).join("")}<col style="width:${WB}px">`+Array.from({length:N},()=>`<col style="width:${WC}px">`).join("")+Array.from({length:N},()=>`<col style="width:${WN}px">`).join("")+(ed?`<col style="width:${WD}px">`:"")+"</colgroup>";
   h+="<tr>"+camp.map(x=>`<th>${x[1]}</th>`).join("")+"<th>Bloccato</th>";
@@ -809,7 +846,8 @@ function disegnaTab(){
   h+=(ed?"<th></th>":"")+"</tr>";
   $("tab").style.width=tot+"px";
   const righe=righeBlocco();
-  righe.forEach(r=>h+=rigaHtml(r,false));
+  let gPrec=null;
+  righe.forEach(r=>{if(hasEx&&r.giorno!==gPrec){h+=bandaGiorno(r.giorno,N,camp.length+1,ed);gPrec=r.giorno}h+=rigaHtml(r,false)});
   $("tab").innerHTML=h;
   if(!righe.length&&!ed)$("tab").innerHTML+=`<tr><td colspan="40" style="padding:16px">Nessun esercizio in questo blocco.</td></tr>`;
   if(!ed)return;
