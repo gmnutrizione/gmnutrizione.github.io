@@ -8539,6 +8539,11 @@
     return pgValorePiuFrequente_(valori);
   }
 
+  // Uova e albume sono alimenti separati (Giovanni, 29/11): le uova intere diventano pezzi
+  // (ogni peso medio = 1 uovo), l'albume resta in grammi e non viene mai convertito in uova.
+  function pgEAlbume_(f){ return !!f && f.categoriaProteica === 'uova' && /albume/i.test(f.nome || ''); }
+  function pgEUovoIntero_(f){ return !!f && f.categoriaProteica === 'uova' && !pgEAlbume_(f); }
+
   function pgTrovaPreset_(presetCategoria, sesso, pasto, categoria){
     const riga = presetCategoria.find(r => r.sesso===sesso && r.pasto===pasto && r.categoria===categoria);
     return riga ? { valore:Number(riga.quantita)||0, unita:riga.unita||'g' } : { valore:0, unita:'g' };
@@ -8606,15 +8611,18 @@
         return { chiave, categoria:cat, base, proteica:{ label, testo:'Formaggio a scelta (vedi tabella)', fonte:'fisso' } };
       }
       if(cat === 'uova'){
-        const grDalPiano = pgDalPiano_(plan, giorni, pasto, foodsById, f => f.categoriaProteica === 'uova');
+        const grDalPiano = pgDalPiano_(plan, giorni, pasto, foodsById, pgEUovoIntero_);
+        const albumeG = pgDalPiano_(plan, giorni, pasto, foodsById, pgEAlbume_);
         let valore, unita = 'pz', fonte;
         if(grDalPiano != null){
           valore = Math.max(1, Math.round(grDalPiano / (pesoMedioUovo || 60))); fonte = 'piano';
+        } else if(albumeG != null){
+          valore = null; fonte = 'piano'; // solo albume nel piano: niente uova intere
         } else {
           const preset = pgTrovaPreset_(presetCategoria, sesso, pasto, cat);
           valore = preset.valore; unita = preset.unita || 'pz'; fonte = 'preset';
         }
-        return { chiave, categoria:cat, base, proteica:{ label, valore, unita, fonte } };
+        return { chiave, categoria:cat, base, proteica:{ label, valore, unita, fonte, albumeG } };
       }
       const soloMix = cat === 'legumi' && pgPianoUsaLegumiMix_(plan, giorni, foodsById);
       const grDalPiano = pgDalPiano_(plan, giorni, pasto, foodsById, f => f.categoriaProteica === cat && (!soloMix || pgELegumiCottiMix_(f)));
@@ -8903,7 +8911,9 @@
 
   function pgTestoProteica_(p){
     if(p.testo) return p.testo;
-    return cpEsc(p.label) + ' ' + cpFmt(p.valore) + (p.unita === 'pz' ? ' pz' : ' g');
+    const alb = p.albumeG ? 'Albume ' + cpFmt(p.albumeG) + ' g' : '';
+    if(p.valore == null) return alb || cpEsc(p.label);
+    return cpEsc(p.label) + ' ' + cpFmt(p.valore) + (p.unita === 'pz' ? ' pz' : ' g') + (alb ? ' + ' + alb : '');
   }
   function pgHtmlOpzioneFissa_(o){
     return `<div class="pg-opzione${o.escluso?' escluso':''}">
@@ -9017,7 +9027,10 @@
     const baseTxt = `<b>${cpEsc(o.base.label)}</b> <span class="pg-g">${cpFmt(o.base.valore)} g</span>`;
     const proteicaTxt = o.proteica.testo
       ? `<b>${cpEsc(o.proteica.testo)}</b>`
-      : `<b>${cpEsc(o.proteica.label)}</b> <span class="pg-g">${cpFmt(o.proteica.valore)} ${o.proteica.unita==='pz'?'pz':'g'}</span>`;
+      : (o.proteica.valore == null
+          ? `<b>Albume</b> <span class="pg-g">${cpFmt(o.proteica.albumeG)} g</span>`
+          : `<b>${cpEsc(o.proteica.label)}</b> <span class="pg-g">${cpFmt(o.proteica.valore)} ${o.proteica.unita==='pz'?'pz':'g'}</span>`
+            + (o.proteica.albumeG ? ` + <b>Albume</b> <span class="pg-g">${cpFmt(o.proteica.albumeG)} g</span>` : ''));
     const riga = `${baseTxt} · ${proteicaTxt} · <span class="pg-verdure">Verdure</span> <span class="pg-g">${cpFmt(verdure)} g</span> · <span class="pg-olio">Olio</span> <span class="pg-g">${cpFmt(olio)} g</span>`;
     return `<div class="pg-opzione">
       <div class="pg-opzione-num">${num}</div>
@@ -9403,6 +9416,7 @@
   // usando il peso medio di un uovo impostato in "Impostazioni -> Piano Generico".
   function psRigaAlimento_(f, g, pesoMedioUovo){
     if(f.categoriaProteica === 'formaggi') return `<b>Formaggio a scelta</b>`;
+    if(pgEAlbume_(f)) return `<b>${cpFmt(g)}g</b> Albume`;
     if(f.categoriaProteica === 'uova'){
       const n = Math.max(1, Math.round(g / (pesoMedioUovo || 60)));
       return `<b>${n}</b> ${n === 1 ? 'uovo' : 'uova'}`;
