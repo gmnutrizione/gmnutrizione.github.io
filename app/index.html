@@ -261,6 +261,7 @@
   .ps-cell.ps-fixed .ps-entry-text{ display:-webkit-box; -webkit-line-clamp:6; -webkit-box-orient:vertical; overflow:hidden; }
   .ps-vuoto{ color:var(--ink-faint); }
   .ps-opzione-badge{ display:inline-block; font-family:var(--font-mono); font-size:9.5px; font-weight:600; color:var(--accent-ink); background:var(--accent-soft); padding:2.5px 8px; border-radius:999px; }
+  .ps-opz-titolo{ display:inline-block; margin-bottom:2px; color:var(--accent-ink); }
   .ps-footnote{ font-size:11.5px; color:var(--ink-faint); margin-top:12px; line-height:1.5; }
   .ps-notes{ margin-top:22px; border-top:1px solid var(--border); padding-top:16px; }
   .ps-notes-title-row{ display:flex; align-items:center; gap:10px; margin-bottom:10px; flex-wrap:wrap; }
@@ -2792,7 +2793,10 @@
         <div class="ps-wrap">
           <div class="ps-band">
             <div class="ps-band-title">Piano Settimanale</div>
-            <button class="btn small" type="button" id="btn-ps-esporta" onclick="psEsportaPdf()" style="display:none;">Esporta PDF</button>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <button class="btn small" type="button" id="btn-ps-opz-testo" onclick="psToggleOpzioniTesto()" style="display:none;" title="Con 1 o 2 opzioni scrive titolo e alimenti nel piano al posto di 'Opzione 1/2'; con più di 2 resta 'Opzione N'">Opzioni scritte: No</button>
+              <button class="btn small" type="button" id="btn-ps-esporta" onclick="psEsportaPdf()" style="display:none;">Esporta PDF</button>
+            </div>
           </div>
           <div class="ps-body">
             <div class="login-error" id="ps-error"></div>
@@ -5698,7 +5702,7 @@
   }
   function cpPtHtml_(dati, giorni, verdure){
     const nome = (currentPatientMeta && currentPatientMeta.Nome) || '—';
-    const griglia = psHtmlGriglia_(dati.plan, giorni, CP_FOODS_BY_ID, verdure, { soloCompilati:true, vuotoBianco:true, colonneFlessibili:true, contenutoPerGiorno: !!dati.perGiorno });
+    const griglia = psHtmlGriglia_(dati.plan, giorni, CP_FOODS_BY_ID, verdure, { soloCompilati:true, vuotoBianco:true, colonneFlessibili:true, contenutoPerGiorno: !!dati.perGiorno, opzioniInTesto: !!dati.opzioniInTesto, titoli: dati.titoli });
     const sub = dati.titolo ? `<div class="ptpdf-sub">${cpEsc(dati.titolo)}</div>` : '';
     const nota = dati.nota && dati.nota.trim() ? `<div class="ptpdf-nota">${cpEsc(dati.nota.trim())}</div>` : '';
     return `<div class="ptpdf-doc">
@@ -5724,7 +5728,7 @@
     const verdure = await cpVerdurePreset_();
     const nome = (currentPatientMeta && currentPatientMeta.Nome) || '';
     document.querySelector('#pt-stampa-view > p').textContent = 'Anteprima per ' + nome + ' — controlla che sia tutto corretto prima di stampare o salvare come PDF.';
-    document.getElementById('pt-stampa-contenuto').innerHTML = cpPtHtml_({ plan, titolo: dati.titolo || '', nota: dati.nota || '', perGiorno: !!dati.perGiorno }, giorni, verdure);
+    document.getElementById('pt-stampa-contenuto').innerHTML = cpPtHtml_({ plan, titolo: dati.titolo || '', nota: dati.nota || '', perGiorno: !!dati.perGiorno, opzioniInTesto: !!dati.opzioniInTesto, titoli: dati.titoli }, giorni, verdure);
     document.getElementById('pt-stampa-overlay').style.display = 'flex';
   }
   function chiudiPtStampa(){ document.getElementById('pt-stampa-overlay').style.display = 'none'; }
@@ -9481,7 +9485,13 @@
       celle.push(`<div class="${classiCella} ps-row-label">${cpEsc(psLabelPasto_(pasto))}</div>`);
 
       const opzioni = fisso ? null : opzioniPerPasto[pasto];
-      if(opzioni && opzioni.length > 1 && !opts.contenutoPerGiorno) pastiConPiuOpzioni.push(pasto);
+      // "Opzioni scritte" (Giovanni, 29/11): con 1-2 opzioni si scrivono titolo + alimenti invece di "Opzione N".
+      const inTesto = !!(opzioni && opts.opzioniInTesto && opzioni.length <= 2);
+      if(opzioni && opzioni.length > 1 && !opts.contenutoPerGiorno && !inTesto) pastiConPiuOpzioni.push(pasto);
+      const testoOpzione = o => {
+        const tit = opts.titoli && opts.titoli[o.chiave];
+        return `<div class="ps-entry-text">${tit ? `<b class="ps-opz-titolo">${cpEsc(tit)}</b><br>` : ''}${psTestoOpzione_(o)}</div>`;
+      };
 
       giorni.forEach(g => {
         const righeGiorno = (plan[g] && plan[g][pasto]) || [];
@@ -9500,11 +9510,13 @@
         } else if(opzioni.length === 1){
           const haContenuto = righeGiorno.some(r => foodsById[r.id]);
           contenuto = haContenuto
-            ? `<div class="ps-entry-text">${psTestoOpzione_(opzioni[0])}</div>`
+            ? (inTesto ? testoOpzione(opzioni[0]) : `<div class="ps-entry-text">${psTestoOpzione_(opzioni[0])}</div>`)
             : `<div class="ps-entry-text ps-vuoto">${VUOTO}</div>`;
         } else {
           const n = psNumeroOpzioneDelGiorno_(righeGiorno, foodsById, opzioni, pasto);
-          contenuto = n ? `<span class="ps-opzione-badge">Opzione ${n}</span>` : `<div class="ps-entry-text ps-vuoto">${VUOTO}</div>`;
+          contenuto = n
+            ? (inTesto ? testoOpzione(opzioni[n-1]) : `<span class="ps-opzione-badge">Opzione ${n}</span>`)
+            : `<div class="ps-entry-text ps-vuoto">${VUOTO}</div>`;
         }
         celle.push(`<div class="${classiCella}">${contenuto}</div>`);
       });
@@ -9562,13 +9574,42 @@
   function psEsportaPdf(){
     if(!PS_PIANO_CORRENTE) return;
     const tit = document.getElementById('ps-nota-titolo'), tes = document.getElementById('ps-nota-testo');
-    return cpPtApriAnteprima_({ plan: PS_PIANO_CORRENTE, titolo: tit ? tit.value.trim() : '', nota: tes ? tes.value : '' });
+    return cpPtApriAnteprima_({ plan: PS_PIANO_CORRENTE, titolo: tit ? tit.value.trim() : '', nota: tes ? tes.value : '', opzioniInTesto: PS_OPZ_TESTO, titoli: PS_TITOLI });
+  }
+  // Interruttore per-paziente salvato come titolo riservato (nessuna modifica al database).
+  const PS_CHIAVE_OPZ_TESTO = '__ps_opzioni_testo';
+  let PS_OPZ_TESTO = false, PS_TITOLI = {}, PS_VERDURE = 200, PS_PESO_UOVO = 60;
+  function psAggiornaBtnOpzTesto_(){
+    const b = document.getElementById('btn-ps-opz-testo');
+    if(b){ b.textContent = 'Opzioni scritte: ' + (PS_OPZ_TESTO ? 'Sì' : 'No'); b.classList.toggle('primary', PS_OPZ_TESTO); }
+  }
+  function psRidisegna_(){
+    const contEl = document.getElementById('ps-contenuto');
+    if(!contEl || !PS_PIANO_CORRENTE) return;
+    const nota = { t: (document.getElementById('ps-nota-titolo')||{}).value, x: (document.getElementById('ps-nota-testo')||{}).value };
+    contEl.innerHTML = psHtmlGriglia_(PS_PIANO_CORRENTE, CP_GIORNI, CP_FOODS_BY_ID, PS_VERDURE, { opzioniInTesto: PS_OPZ_TESTO, titoli: PS_TITOLI }, PS_PESO_UOVO) + psHtmlNote_();
+    psInitNote_();
+    const t = document.getElementById('ps-nota-titolo'), x = document.getElementById('ps-nota-testo');
+    if(t && nota.t != null) t.value = nota.t;
+    if(x && nota.x != null) x.value = nota.x;
+  }
+  async function psToggleOpzioniTesto(){
+    const nuovo = !PS_OPZ_TESTO;
+    try{
+      const res = await apiPost('pgTitoloImposta', { codice: SESSION.codice, paziente: currentPatientCode, chiaveOpzione: PS_CHIAVE_OPZ_TESTO, titolo: nuovo ? '1' : '' });
+      if(!res.ok){ showToast(res.error || 'Errore nel salvataggio.'); return; }
+      PS_OPZ_TESTO = nuovo;
+      psAggiornaBtnOpzTesto_();
+      psRidisegna_();
+    } catch(err){ showToast('Errore di connessione: ' + err.message); }
   }
 
   async function renderPianoSettimanaleTab(){
     PS_PIANO_CORRENTE = null;
     const btnEsp = document.getElementById('btn-ps-esporta');
     if(btnEsp) btnEsp.style.display = 'none';
+    const btnOpz = document.getElementById('btn-ps-opz-testo');
+    if(btnOpz) btnOpz.style.display = 'none';
     const contEl = document.getElementById('ps-contenuto');
     const errEl = document.getElementById('ps-error');
     if(!contEl || !errEl) return;
@@ -9578,11 +9619,14 @@
     try{
       await cpLoadFoods();
       if(!CP_FOODS_BY_ID || CP_FOODS_ERROR){ errEl.textContent = 'Errore nel caricamento del database alimenti.'; contEl.innerHTML = ''; return; }
-      const [resPiano, resPreset, resImp] = await Promise.all([
+      const [resPiano, resPreset, resImp, resTit] = await Promise.all([
         apiGet('pianoStrutturato', { codice: SESSION.codice, paziente: currentPatientCode, soloAttivo: '1' }),
         apiGet('pgPresetLeggi', { codice: SESSION.codice }),
         apiGet('pgImpostazioniLeggi', { codice: SESSION.codice }),
+        apiGet('pgTitoliLeggi', { codice: SESSION.codice, paziente: currentPatientCode }),
       ]);
+      PS_TITOLI = (resTit.ok && resTit.titoli) || {};
+      PS_OPZ_TESTO = !!PS_TITOLI[PS_CHIAVE_OPZ_TESTO];
       if(!resPiano.ok || !resPiano.attivo || !resPiano.attivo.Plan){
         contEl.innerHTML = '<div class="ps-empty">Questo paziente non ha ancora un piano settimanale composto in "Crea piano".</div>';
         return;
@@ -9594,9 +9638,11 @@
       const presetVerdureOlio = presetRighe.find(r => r.sesso === sesso) || { verdure:200, olio:10 };
       const verdure = Number(presetVerdureOlio.verdure) || 200;
       const pesoMedioUovo = resImp.ok ? (Number(resImp.impostazioni.pg_peso_medio_uovo_g) || 60) : 60;
-      contEl.innerHTML = psHtmlGriglia_(plan, CP_GIORNI, CP_FOODS_BY_ID, verdure, {}, pesoMedioUovo) + psHtmlNote_();
-      psInitNote_();
+      PS_VERDURE = verdure; PS_PESO_UOVO = pesoMedioUovo;
       PS_PIANO_CORRENTE = plan;
+      psRidisegna_();
+      psAggiornaBtnOpzTesto_();
+      if(btnOpz) btnOpz.style.display = '';
       if(btnEsp) btnEsp.style.display = '';
     } catch(err){
       errEl.textContent = 'Errore di connessione: ' + err.message;
