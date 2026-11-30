@@ -1359,6 +1359,15 @@
   .chip-grid-3{ grid-template-columns:repeat(3, 1fr); }
   .chip-grid-4{ grid-template-columns:repeat(4, 1fr); }
   .chip-grid .chip{ padding:7px 2px; font-size:11.5px; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+  /* Riquadro "Il tuo riferimento" (profilo paziente): stessa sfumatura verde scura dei piani. */
+  .p-ref-card{ background:linear-gradient(135deg, var(--hdr-grad-1) 0%, var(--hdr-grad-2) 100%); color:#fff; border-radius:var(--radius-m); padding:18px 18px 16px; margin-bottom:14px; box-shadow:var(--shadow-1); }
+  .p-ref-label{ font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.07em; color:rgba(255,255,255,.7); margin-bottom:8px; }
+  .p-ref-nome{ font-family:var(--font-display); font-size:20px; font-weight:600; line-height:1.2; }
+  .p-ref-ruolo{ font-size:13.5px; color:rgba(255,255,255,.85); margin:2px 0 12px; }
+  .p-ref-studio{ font-size:13.5px; font-weight:600; }
+  .p-ref-indirizzo{ font-size:13px; color:rgba(255,255,255,.8); margin-bottom:14px; }
+  .p-ref-btn{ display:flex; align-items:center; justify-content:center; gap:8px; width:100%; padding:10px 14px; border-radius:999px; background:#fff; color:var(--accent-ink); font-size:13.5px; font-weight:600; text-decoration:none; }
+  .p-ref-btn svg{ width:16px; height:16px; }
   .p-riepilogo{ display:flex; gap:10px; }
   .p-riepilogo-box{ flex:1; background:var(--surface-raised); border:1px solid var(--border-soft); border-radius:12px; padding:10px 12px; }
   .p-riepilogo-delta{ display:block; background:var(--surface-raised); border:1px solid var(--border-soft); border-radius:12px; padding:10px 14px; }
@@ -3191,14 +3200,16 @@
             <div class="p-greeting" style="font-size:18px;">Il tuo profilo</div>
             <div class="p-sub" id="p-profilo-sub">—</div>
 
-            <div class="p-card">
-              <h4 style="margin-bottom:10px;">Il tuo riferimento</h4>
-              <p style="margin-bottom:2px;">Studio di Nutrizione Percorso</p>
-              <p style="margin-bottom:12px; color:var(--ink-soft); font-size:13px;">Dott. Giovanni Murdaca — Nutrizionista Sportivo</p>
-              <button class="btn small" style="width:100%; justify-content:center;">
+            <div class="p-ref-card">
+              <div class="p-ref-label">Il tuo riferimento</div>
+              <div class="p-ref-nome">Dott. Giovanni Murdaca</div>
+              <div class="p-ref-ruolo">Nutrizionista sportivo</div>
+              <div class="p-ref-studio">GM - Studio di Nutrizione e Benessere</div>
+              <div class="p-ref-indirizzo">Via Bengasi 10, Biella</div>
+              <a class="p-ref-btn" href="https://wa.me/393791074972" target="_blank" rel="noopener">
                 <svg viewBox="0 0 24 24" fill="none"><path d="M4 5H20V17H7L4 20V5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
                 Scrivi al tuo nutrizionista
-              </button>
+              </a>
             </div>
 
             <div class="p-card">
