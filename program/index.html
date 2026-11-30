@@ -1355,6 +1355,14 @@
     @page pt{ size:A4 landscape; margin:12mm; }
   }
 
+  .p-riepilogo{ display:flex; gap:10px; }
+  .p-riepilogo-box{ flex:1; background:var(--surface-raised); border:1px solid var(--border-soft); border-radius:12px; padding:10px 12px; }
+  .p-riepilogo-delta{ display:block; background:var(--surface-raised); border:1px solid var(--border-soft); border-radius:12px; padding:10px 14px; }
+  .p-riepilogo-lab{ font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; color:var(--ink-faint); }
+  .p-riepilogo-val{ font-family:var(--font-display); font-size:20px; font-weight:600; color:var(--ink); margin:2px 0; }
+  .p-riepilogo-val span{ font-size:12px; font-weight:500; color:var(--ink-soft); }
+  .p-riepilogo-big{ font-family:var(--font-display); font-size:24px; font-weight:600; color:var(--accent-ink); }
+  .p-riepilogo-sub{ font-size:11.8px; color:var(--ink-faint); }
   .p-checkin-row{ display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--border-soft); }
   .p-checkin-row:last-child{ border-bottom:none; }
   .p-checkin-date{ font-size:12.8px; font-weight:600; }
@@ -3167,15 +3175,11 @@
                 <svg viewBox="0 0 24 24" fill="none"><path d="M15 5L8 12L15 19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 Tutte le categorie
               </button>
-              <div class="p-sub" id="p-andamento-dettaglio-sub" style="margin-bottom:6px;">—</div>
+              <div id="p-andamento-dettaglio-sub" style="margin-bottom:10px;"></div>
               <div class="chip-row" id="chip-row-paziente"></div>
               <div class="chart-wrap" id="chart-paziente"></div>
             </div>
 
-            <h4 style="font-size:13.5px; margin:18px 0 6px;">Storico controlli</h4>
-            <div class="p-card" style="padding:4px 14px;">
-              <div id="p-checkin-list"></div>
-            </div>
           </div>
 
           <!-- PROFILO -->
@@ -7669,30 +7673,38 @@
   }
   function selectPatientMetric(k){ patientMetric = k; renderPatientChips(); }
 
+  // Riepilogo sotto le categorie: per il peso la differenza rispetto all'inizio (in più o in meno);
+  // per circonferenze, plicometria e BIA i valori di inizio e dell'ultimo controllo della sola voce
+  // selezionata.
   function updateAndamentoSub(){
     const subEl = document.getElementById('p-andamento-dettaglio-sub');
     const m = METRICS[patientMetric];
     if(!subEl || !m) return;
     if(!m.values.length){
-      subEl.textContent = 'Nessun controllo registrato ancora.';
-      return;
-    }
-    if(m.values.length < 2){
-      subEl.textContent = 'Primo controllo registrato il ' + fmtDateFull(m.dates[0]) + '.';
+      subEl.innerHTML = '<div class="p-sub">Nessun controllo registrato ancora.</div>';
       return;
     }
     const first = m.values[0], last = m.values[m.values.length-1];
-    const delta = Math.round((last-first)*10)/10;
-    const meseLabel = m.dates[0].toLocaleDateString('it-IT', {month:'long'});
-    if(delta === 0){
-      subEl.textContent = 'Invariato rispetto al primo controllo di ' + meseLabel + '.';
-    } else {
-      subEl.textContent = (delta<0?'−':'+') + fmt(Math.abs(delta)) + ' ' + m.unit + ' rispetto al primo controllo di ' + meseLabel + '.';
+    const dFirst = fmtDateFull(m.dates[0]), dLast = fmtDateFull(m.dates[m.values.length-1]);
+    if(m.values.length < 2){
+      subEl.innerHTML = '<div class="p-sub">Primo controllo registrato il ' + dFirst + ': ' + fmt(first) + ' ' + m.unit + '.</div>';
+      return;
     }
+    if(patientMetric === 'peso'){
+      const delta = Math.round((last-first)*10)/10;
+      const txt = delta === 0 ? 'Invariato' : (delta < 0 ? '\u2212' : '+') + fmt(Math.abs(delta)) + ' ' + m.unit;
+      subEl.innerHTML = '<div class="p-riepilogo p-riepilogo-delta"><div class="p-riepilogo-big">' + txt + '</div><div class="p-riepilogo-sub">rispetto all\'inizio (' + dFirst + ')</div></div>';
+      return;
+    }
+    subEl.innerHTML = '<div class="p-riepilogo">' +
+      '<div class="p-riepilogo-box"><div class="p-riepilogo-lab">Inizio</div><div class="p-riepilogo-val">' + fmt(first) + ' <span>' + m.unit + '</span></div><div class="p-riepilogo-sub">' + dFirst + '</div></div>' +
+      '<div class="p-riepilogo-box"><div class="p-riepilogo-lab">Ultimo controllo</div><div class="p-riepilogo-val">' + fmt(last) + ' <span>' + m.unit + '</span></div><div class="p-riepilogo-sub">' + dLast + '</div></div>' +
+    '</div>';
   }
 
   function renderCheckinList(){
     const el = document.getElementById('p-checkin-list');
+    if(!el) return; // "Storico controlli" tolto dalla schermata Andamento
     if(!currentRows.length){ el.innerHTML = '<p style="padding:10px 0; color:var(--ink-faint); font-size:12.8px;">Nessun controllo registrato ancora.</p>'; return; }
     el.innerHTML = currentRows.slice().reverse().map(r => {
       const vita = parseNum(r.Vita), grassa = parseNum(r['Massa grassa']), peso = parseNum(r.Peso);
