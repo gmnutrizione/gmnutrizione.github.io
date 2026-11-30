@@ -993,9 +993,11 @@
   }
   .spesa-giorni-form{ display:flex; gap:7px; }
   .spesa-giorni-form input[type="number"]{
-    flex:1; min-width:0; padding:10px 10px; border:1px solid var(--border); border-radius:10px; font-size:16px;
+    flex:0 0 118px; width:118px; min-width:0; padding:10px 8px; border:1px solid var(--border); border-radius:10px; font-size:16px;
     background:var(--surface); color:var(--ink); font-family:inherit; text-align:center;
   }
+  .spesa-giorni-form input[type="number"]::placeholder{ font-size:12.5px; }
+  .spesa-giorni-form .btn{ flex:1; justify-content:center; }
   .spesa-giorni-form input[type="number"]:focus, .spesa-add-form input:focus{ outline:2px solid var(--accent); outline-offset:1px; border-color:var(--accent); }
   .spesa-sezione .p-card-top{ margin-bottom:10px; }
   .spesa-list-row.readonly .spesa-list-row-body{ cursor:default; }
@@ -3151,7 +3153,7 @@
                   <button type="button" class="chip" data-giorni="14" onclick="cpImpostaGiorniSpesaAuto(14)">14 giorni</button>
                 </div>
                 <div class="spesa-giorni-form">
-                  <input type="number" id="spesa-giorni-custom" min="1" max="60" placeholder="Numero di giorni">
+                  <input type="number" id="spesa-giorni-custom" min="1" max="60" placeholder="N° giorni">
                   <button type="button" class="btn small primary" onclick="cpImpostaGiorniSpesaAutoCustom()">Calcola</button>
                 </div>
                 <p id="p-spesa-auto-loading" class="p-empty-note p-loading-riga" style="display:none;"><span class="btn-spinner" aria-hidden="true"></span> Carico il piano…</p>
