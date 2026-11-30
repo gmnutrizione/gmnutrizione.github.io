@@ -767,22 +767,25 @@
 
   /* ---------- Piano (vista paziente): percorso della giornata, una card per pasto ----------
      Niente kcal per singolo pasto/alimento — solo il totale kcal della giornata, sopra al percorso. */
-  .pp-day{ font-family:var(--font-display); font-size:16px; font-weight:600; margin:2px 0 16px; }
+  /* Giorni della settimana su una sola riga (Lun-Dom), senza andare a capo. */
+  #p-piano-day-chips{ flex-wrap:nowrap; gap:4px; margin-bottom:10px; }
+  #p-piano-day-chips .chip{ flex:1 1 0; min-width:0; padding:7px 0; text-align:center; font-size:12px; }
+  .pp-day{ font-family:var(--font-display); font-size:16px; font-weight:600; margin:0 0 10px; }
   .pp-day-sub{ font-size:12px; color:var(--ink-faint); margin-bottom:16px; }
-  .pp-item{ display:flex; gap:11px; }
+  .pp-item{ display:flex; gap:10px; }
   .pp-rail{ display:flex; flex-direction:column; align-items:center; flex:none; }
   .pp-nodo{
-    width:30px; height:30px; border-radius:50%; background:var(--accent); color:#fff;
-    display:flex; align-items:center; justify-content:center; flex:none; box-shadow:0 0 0 4px var(--paper);
+    width:26px; height:26px; border-radius:50%; background:var(--accent); color:#fff;
+    display:flex; align-items:center; justify-content:center; flex:none; box-shadow:0 0 0 3px var(--paper);
   }
-  .pp-nodo svg{ width:14px; height:14px; }
-  .pp-linea{ width:2px; flex:1; background:var(--border); margin:2px 0; min-height:14px; }
+  .pp-nodo svg{ width:12px; height:12px; }
+  .pp-linea{ width:2px; flex:1; background:var(--border); margin:2px 0; min-height:8px; }
   .pp-meal{
     flex:1; min-width:0; background:var(--surface-raised); border:1px solid var(--border); border-radius:var(--radius-m);
-    padding:12px 13px; box-shadow:var(--shadow-1); margin-bottom:14px;
+    padding:8px 12px; box-shadow:var(--shadow-1); margin-bottom:8px;
   }
-  .pp-meal-head{ font-family:var(--font-display); font-size:13.5px; font-weight:600; margin-bottom:9px; }
-  .pp-row{ display:flex; align-items:center; gap:8px; padding:4px 0; cursor:pointer; }
+  .pp-meal-head{ font-family:var(--font-display); font-size:13.5px; font-weight:600; margin-bottom:4px; }
+  .pp-row{ display:flex; align-items:center; gap:8px; padding:2px 0; cursor:pointer; }
   .pp-dot{ width:5px; height:5px; border-radius:50%; background:var(--sage); flex:none; }
   .pp-row-nome{ flex:1; font-size:12.3px; min-width:0; }
   .pp-qty{ font-size:10.8px; font-weight:600; color:var(--accent-ink); background:var(--accent-soft); padding:3px 9px; border-radius:999px; flex:none; }
