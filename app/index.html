@@ -1355,6 +1355,10 @@
     @page pt{ size:A4 landscape; margin:12mm; }
   }
 
+  .chip-grid{ display:grid; gap:6px; }
+  .chip-grid-3{ grid-template-columns:repeat(3, 1fr); }
+  .chip-grid-4{ grid-template-columns:repeat(4, 1fr); }
+  .chip-grid .chip{ padding:7px 2px; font-size:11.5px; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
   .p-riepilogo{ display:flex; gap:10px; }
   .p-riepilogo-box{ flex:1; background:var(--surface-raised); border:1px solid var(--border-soft); border-radius:12px; padding:10px 12px; }
   .p-riepilogo-delta{ display:block; background:var(--surface-raised); border:1px solid var(--border-soft); border-radius:12px; padding:10px 14px; }
@@ -7657,12 +7661,29 @@
     document.getElementById('p-andamento-tiles').style.display = '';
     renderAndamentoTiles();
   }
+  const PAT_CHIP_LABEL = {
+    petto:'C. Petto', vita:'C. Vita', ombelico:'C. Ombelico', fianchi:'C. Fianchi', spalle:'C. Spalle',
+    cosciaDx:'Coscia dx', cosciaSx:'Coscia sx', internoCosciaDx:'Int. cosc. dx', internoCosciaSx:'Int. cosc. sx',
+    braccioDx:'Braccio dx', braccioSx:'Braccio sx',
+    plicaPettorale:'P. Pettorale', plicaAddominale:'P. Addominale', plicaAscellare:'P. Ascellare', plicaSovrailiaca:'P. Sovrailiaca',
+    plicaCoscia:'P. Coscia', plicaTricipitale:'P. Tricipite', plicaSottoscapolare:'P. Sottoscap.',
+    acquaTotale:'Acqua tot.', acquaExtra:'Acqua extra', acquaIntra:'Acqua intra', massaMagra:'Massa magra', massaGrassa:'Massa grassa',
+  };
+  const PAT_CHIP_ORDINE = {
+    circonferenze:['petto','spalle','vita','ombelico','fianchi','braccioDx','braccioSx','cosciaDx','cosciaSx','internoCosciaDx','internoCosciaSx'],
+    plicometria:['plicaPettorale','plicaAddominale','plicaAscellare','plicaSovrailiaca','plicaTricipitale','plicaSottoscapolare','plicaCoscia'],
+    bia:['massaMagra','massaGrassa','acquaTotale','acquaExtra','acquaIntra'],
+  };
   function renderPatientChips(){
     const cat = MIS_CATEGORIE.find(c => c.key===patCategoriaAttiva) || MIS_CATEGORIE[0];
     const row = document.getElementById('chip-row-paziente');
     if(cat.metriche.length > 1){
       row.style.display = '';
-      row.innerHTML = cat.metriche.map(k => `<button class="chip ${k===patientMetric?'active':''}" onclick="selectPatientMetric('${k}')">${METRICS[k].label}</button>`).join('');
+      // Pillole corte e ordinate in griglia (max 3 righe): etichette abbreviate e ordine logico.
+      const ordine = PAT_CHIP_ORDINE[cat.key] || cat.metriche;
+      const keys = ordine.filter(k => cat.metriche.includes(k) && METRICS[k]);
+      row.className = 'chip-row chip-grid ' + (keys.length >= 8 ? 'chip-grid-4' : 'chip-grid-3');
+      row.innerHTML = keys.map(k => `<button class="chip ${k===patientMetric?'active':''}" onclick="selectPatientMetric('${k}')">${cpEsc(PAT_CHIP_LABEL[k] || METRICS[k].label)}</button>`).join('');
     } else {
       row.style.display = 'none';
       row.innerHTML = '';
