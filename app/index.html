@@ -3055,7 +3055,7 @@
               Piano generico: alimenti e porzioni
             </button>
             <div class="p-plan-preview" id="p-piano-empty">
-              Il tuo piano alimentare comparirà qui non appena la tua nutrizionista lo avrà caricato.
+              Il tuo piano alimentare comparirà qui non appena il tuo nutrizionista lo avrà caricato.
             </div>
             <a class="btn primary" id="p-piano-link" href="#" target="_blank" rel="noopener" style="width:100%; justify-content:center; display:none;">
               <svg viewBox="0 0 24 24" fill="none"><path d="M12 4V15M12 15L8 11M12 15L16 11" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 19H19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -6904,7 +6904,7 @@
       linkEl.style.display = 'none';
       emptyEl.style.display = 'none';
       structEl.style.display = '';
-      subEl.textContent = 'Versione aggiornata al ' + fmtDateFull(new Date(CP_ATTIVO_DATA)) + " · sempre l'ultima composta dalla tua nutrizionista";
+      subEl.textContent = 'Versione aggiornata al ' + fmtDateFull(new Date(CP_ATTIVO_DATA)) + " · sempre l'ultima composta dal tuo nutrizionista";
       cpState.day = 'Lunedì';
       renderPatientPianoStruct();
     } else if(hasPdf){
@@ -6913,7 +6913,7 @@
       badge.style.display = '';
       linkEl.href = currentPlan.Url; linkEl.style.display = 'flex';
       emptyEl.style.display = 'none';
-      subEl.textContent = 'Versione aggiornata al ' + fmtDateFull(new Date(currentPlan.Data)) + " · sempre l'ultima caricata dalla tua nutrizionista";
+      subEl.textContent = 'Versione aggiornata al ' + fmtDateFull(new Date(currentPlan.Data)) + " · sempre l'ultima caricata dal tuo nutrizionista";
     } else {
       structEl.style.display = 'none';
       dataEl.textContent = 'Nessun piano caricato ancora.';
@@ -6923,7 +6923,7 @@
       subEl.textContent = pianoLoadError ? '' : 'In attesa del primo piano alimentare.';
       emptyEl.textContent = pianoLoadError
         ? 'Non riusciamo a caricare il piano: ' + pianoLoadError
-        : 'Il tuo piano alimentare comparirà qui non appena la tua nutrizionista lo avrà preparato.';
+        : 'Il tuo piano alimentare comparirà qui non appena il tuo nutrizionista lo avrà preparato.';
     }
   }
 
@@ -9746,7 +9746,7 @@
         apiGet('pgImpostazioniLeggi', { codice: SESSION.codice }),
       ]);
       if(!resPiano.ok || !resPiano.piano){
-        showToast('Il tuo piano generico non è ancora pronto: chiedi alla tua nutrizionista.');
+        showToast('Il tuo piano generico non è ancora pronto: chiedi al tuo nutrizionista.');
         return;
       }
       const escluse = (resEscl.ok && resEscl.chiavi) || [];
