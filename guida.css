@@ -83,3 +83,39 @@
   .pq-card{ padding-top:20px; padding-bottom:20px; }
   .pq-grid{ gap:16px; }
   }
+
+/* ---- Ritocchi: modulo e riquadri più compatti, pulsante sotto la copertina ---- */
+.gl-left{ display:flex; flex-direction:column; align-items:center; gap:22px; justify-self:center; }
+.gl-go{ padding:12px 20px; font-size:14px; }
+.gl-go svg{ width:16px; height:16px; }
+.gl-form{ padding:16px 18px; gap:9px; }
+.gl-form .field{ gap:4px; }
+.gl-form .field label{ font-size:12px; }
+.gl-form .field input{ padding:9px 12px; font-size:14px; }
+.gl-row{ gap:10px; }
+.gl-chk{ font-size:12px; line-height:1.4; }
+.gl-submit{ padding:12px 18px; font-size:14px; }
+.gl-priv{ margin-top:8px; font-size:11.5px; }
+.gl-pts{ margin:12px 0 16px; }
+.gl-lead{ margin-top:8px; font-size:15.5px; line-height:1.55; }
+.gp-cards{ padding:54px 0; }
+.gp-cards .section-head{ margin-bottom:22px; }
+.gl-cards{ gap:10px; }
+.gl-card{ padding:12px 14px; display:grid; grid-template-columns:auto 1fr; column-gap:9px; align-items:baseline; }
+.gl-card .n{ font-size:12px; }
+.gl-card h3{ font-size:15px; margin:0; }
+.gl-card p{ grid-column:1 / -1; font-size:13px; line-height:1.45; margin-top:3px; }
+@media (max-width:860px){ .gl-cards{ grid-template-columns:1fr 1fr; } }
+@media (max-width:720px){
+  .gp-cards{ padding:30px 0; }
+  .gp-cards .section-head{ margin-bottom:16px; }
+  .gp-cards .section-head p{ display:none; }
+  .gl-cards{ grid-template-columns:1fr 1fr; gap:8px; }
+  .gl-card{ padding:10px 11px; }
+  .gl-card h3{ font-size:14px; }
+  .gl-card p{ font-size:12px; line-height:1.4; }
+  .gl-left{ gap:16px; }
+  .gl-form{ padding:14px; }
+}
+.gl-about{ max-width:1080px; }
+.gl-about > *{ max-width:62ch; }
