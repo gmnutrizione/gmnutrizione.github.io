@@ -1,0 +1,29 @@
+/* Sezione "Guida gratuita" */
+.gl{ background:var(--accent-soft); border-top:1px solid var(--border-soft); border-bottom:1px solid var(--border-soft); }
+.gl-grid{ display:grid; grid-template-columns:300px 1fr; gap:56px; align-items:center; }
+.gl-cover{ position:relative; justify-self:center; }
+.gl-cover img{ width:250px; border-radius:12px; box-shadow:var(--shadow-2); transform:rotate(-3deg); }
+.gl-tag{ position:absolute; right:-14px; top:18px; background:var(--accent-warm); color:#fff; font-size:11px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; padding:8px 14px; border-radius:999px; box-shadow:var(--shadow-2); }
+.gl h2{ font-size:clamp(28px,4vw,38px); line-height:1.15; }
+.gl-lead{ margin-top:12px; font-size:16px; color:var(--ink-soft); line-height:1.65; max-width:56ch; }
+.gl-pts{ list-style:none; padding:0; margin:16px 0 22px; display:flex; flex-wrap:wrap; gap:8px 18px; font-size:13.5px; font-weight:600; color:var(--accent-ink); }
+.gl-pts li:before{ content:"✓"; color:var(--accent); margin-right:6px; }
+.gl-form{ background:var(--surface-raised); border:1px solid var(--border); border-radius:var(--radius-m); padding:22px; box-shadow:var(--shadow-1); display:flex; flex-direction:column; gap:12px; }
+.gl-row{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.gl-hp{ position:absolute; left:-9999px; }
+.gl-chk{ display:flex; gap:9px; align-items:flex-start; font-size:12.5px; line-height:1.5; color:var(--ink-soft); }
+.gl-chk input{ margin-top:3px; accent-color:var(--accent); flex:none; }
+.gl-chk a{ color:var(--accent); }
+.gl-err{ display:none; color:#B3261E; font-size:13px; font-weight:600; }
+@media (prefers-color-scheme: dark){ .gl-err{ color:#FF8A80; } }
+.gl-submit{ font-family:var(--font-body); justify-content:center; width:100%; padding:14px 19px; font-size:14.5px; }
+.gl-ok{ display:none; background:var(--surface-raised); border:1px solid var(--border); border-radius:var(--radius-m); padding:30px 26px; box-shadow:var(--shadow-1); text-align:center; }
+.gl-ok-ic{ width:54px; height:54px; border-radius:50%; background:var(--accent-soft); color:var(--accent); display:flex; align-items:center; justify-content:center; font-size:26px; margin:0 auto 14px; }
+.gl-ok h3{ font-size:22px; margin-bottom:8px; }
+.gl-ok p{ color:var(--ink-soft); margin-bottom:18px; line-height:1.55; }
+.gl-priv{ font-size:12px; color:var(--ink-faint); margin-top:12px; }
+@media (max-width:820px){
+  .gl-grid{ grid-template-columns:1fr; gap:34px; }
+  .gl-row{ grid-template-columns:1fr; }
+  .gl-cover img{ width:210px; }
+}
