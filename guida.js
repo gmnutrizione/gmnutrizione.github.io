@@ -34,3 +34,23 @@
     document.getElementById('gl-ok').style.display = 'block';
   });
 })();
+
+(function(){
+  var go = document.querySelector('.gl-go');
+  if(!go) return;
+  go.addEventListener('click', function(e){
+    var f = document.getElementById('gl-form'), nx = document.getElementById('dentro');
+    if(!f) return;
+    e.preventDefault();
+    var hd = document.querySelector('header'), hh = hd ? hd.offsetHeight : 0;
+    var ft = f.getBoundingClientRect().top + window.pageYOffset;
+    var y = ft - hh - 10;
+    if(nx){
+      var nt = nx.getBoundingClientRect().top + window.pageYOffset;
+      y = Math.min(y, nt + 150 - window.innerHeight);
+      y = Math.max(y, 0);
+      var ymax = ft - hh - 10; if(y > ymax) y = ymax;
+    }
+    window.scrollTo({top: Math.max(y, 0), behavior: 'smooth'});
+  });
+})();
