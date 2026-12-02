@@ -27,3 +27,59 @@
   .gl-row{ grid-template-columns:1fr; }
   .gl-cover img{ width:210px; }
 }
+
+/* ---- Striscia guida in alto (home) ---- */
+.gt{ background:var(--accent-soft); border-bottom:1px solid var(--border-soft); padding:14px 0; }
+.gt-in{ display:flex; align-items:center; gap:18px; }
+.gt img{ width:44px; height:auto; border-radius:6px; box-shadow:var(--shadow-1); transform:rotate(-4deg); flex:none; }
+.gt-t{ flex:1; min-width:0; }
+.gt-e{ font-size:11px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--accent); }
+.gt-h{ font-family:var(--font-display); font-weight:700; font-size:17px; line-height:1.25; color:var(--ink); }
+.gt-s{ font-size:13px; color:var(--ink-soft); margin-top:1px; }
+.gt .btn{ flex:none; }
+@media (max-width:720px){
+  .gt{ padding:12px 0; }
+  .gt-in{ flex-wrap:wrap; gap:10px 12px; }
+  .gt img{ width:38px; }
+  .gt-h{ font-size:15.5px; }
+  .gt-s{ display:none; }
+  .gt .btn{ width:100%; justify-content:center; }
+}
+/* ---- Pagina guida ---- */
+.gl-in h2.gl-h{ font-size:clamp(26px,3.6vw,34px); line-height:1.2; }
+.gl-cards{ display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+.gl-card{ background:var(--surface-raised); border:1px solid var(--border); border-radius:var(--radius-m); padding:18px 18px 16px; box-shadow:var(--shadow-1); }
+.gl-card .n{ font-family:var(--font-mono); font-size:13px; font-weight:600; color:var(--accent); }
+.gl-card h3{ font-size:16.5px; margin:4px 0 4px; }
+.gl-card p{ font-size:13.8px; color:var(--ink-soft); line-height:1.55; }
+@media (max-width:860px){ .gl-cards{ grid-template-columns:1fr 1fr; } }
+@media (max-width:560px){ .gl-cards{ grid-template-columns:1fr; gap:10px; } .gl-card{ padding:14px 16px; } }
+.gl-back{ font-size:14px; font-weight:600; text-decoration:none; color:var(--ink-soft); }
+.gl-about{ max-width:62ch; }
+.gl-about p{ font-size:15.5px; color:var(--ink-soft); line-height:1.7; }
+.gl-about p+p{ margin-top:12px; }
+@media (max-width:720px){ section.gp{ padding:36px 0; } .gl-grid-top{ padding:30px 0 34px; } }
+
+/* ---- Telefono più compatto ---- */
+@media (max-width:720px){
+  section{ padding:38px 0; }
+  .hero{ padding:28px 0 34px; }
+  .hero-grid{ gap:26px; }
+  .hero h1{ margin-bottom:12px; }
+  .hero-lede{ margin-bottom:18px; font-size:16px; }
+  .hero-ctas{ margin-bottom:20px; }
+  .section-head{ margin-bottom:22px; }
+  .section-head p{ margin-top:8px; }
+  .about-grid{ gap:26px; }
+  .about-text p + p{ margin-top:12px; }
+  .about-badges{ margin-top:16px; }
+  .step{ grid-template-columns:40px 1fr; gap:12px; padding:16px 0; }
+  .svc{ padding:20px 18px; gap:8px; }
+  .services-grid{ gap:12px; }
+  .coaching-banner{ padding:22px 20px; }
+  .info-card, form.contact-form{ padding:18px; }
+  footer{ padding:28px 0; }
+  .hero-photo{ aspect-ratio:1/1; border-radius:var(--radius-l); }
+  .pq-card{ padding-top:20px; padding-bottom:20px; }
+  .pq-grid{ gap:16px; }
+  }
