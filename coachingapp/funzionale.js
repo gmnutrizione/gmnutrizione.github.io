@@ -264,9 +264,9 @@ function fzApriDettaglio(liv, nome) {
   fzEl("fz-det-best-lbl").textContent = fzAmrap ? "I tuoi 3 migliori risultati" : "I tuoi 3 migliori tempi";
   fzEl("fz-det-tempi").innerHTML = fzListaTempi(fzMigliori(fzTempi()));
   fzEl("fz-det-round").innerHTML = fzAmrap
-    ? '<div class="fz-rounds"><span class="n">AMRAP ' + fzDurata + ' MIN</span><span class="t">Ripeti gli esercizi qui sopra pi&ugrave; volte che puoi. Ogni giro completo &egrave; un round: toccalo a fine round.</span></div>'
+    ? '<div class="fz-rounds">AMRAP ' + fzDurata + ' MIN</div>'
     : fzRounds > 1
-    ? '<div class="fz-rounds"><span class="n">' + fzRounds + ' ROUND</span><span class="t">Ripeti tutti gli esercizi qui sopra</span></div>' : "";
+    ? '<div class="fz-rounds">' + fzRounds + ' ROUND</div>' : "";
   showScreen("screen-fz-det");
 }
 
