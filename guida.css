@@ -119,3 +119,7 @@
 }
 .gl-about{ max-width:1080px; }
 .gl-about > *{ max-width:62ch; }
+/* Telefono: campi a 16px, così il browser non ingrandisce la pagina quando si tocca un campo */
+@media (max-width:900px){
+  .field input, .field textarea, .field select, .gl-form .field input{ font-size:16px; }
+}
