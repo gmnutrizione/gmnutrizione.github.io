@@ -592,6 +592,7 @@ function showScreen(id) {
   document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
   document.getElementById(id).classList.add("active");
   if (id === "screen-dettaglio") window.scrollTo(0, 0);
+  if (id === "screen-esercizi") { try { aggiornaStatiElenco(); } catch (e) {} }
 }
 
 document.addEventListener("click", e => {
@@ -1027,6 +1028,35 @@ function renderElencoEsercizi(giorno) {
   draw();
 }
 
+// V verde se tutte le serie dell'esercizio hanno kg e rep (solo rep per il corpo libero), X rossa se manca qualcosa
+function statoEsercizio(ex, giorno, gruppo) {
+  const nome = ex.Esercizio || ex.esercizio || "";
+  let obj = {};
+  try { obj = JSON.parse(localStorage.getItem(inKey(giorno + "|" + gruppo + "|" + nome + "|s" + currentSessione)) || "{}") || {}; } catch (e) {}
+  const rep = obj.valori || [], kg = obj.valoriKg || [];
+  const tipo = String(ex.Tipo || "pesi").toLowerCase();
+  const corpo = tipo.includes("corpo");
+  const pieno = v => v !== undefined && v !== null && String(v).trim() !== "";
+  if (String(ex["Prog test"] || "").trim() && !corpo && currentSessione === 1) return pieno(kg[0]);
+  const n = parseInt(ex.Serie) || 1;
+  for (let i = 0; i < n; i++) {
+    if (!pieno(rep[i])) return false;
+    if (!corpo && !pieno(kg[i])) return false;
+  }
+  return true;
+}
+function aggiornaStatoRiga(row) {
+  const el = row.querySelector(".ex-stato");
+  if (!el || !row._stato) return;
+  let ok = false;
+  try { ok = row._stato(); } catch (e) {}
+  el.textContent = ok ? "\u2713" : "\u2715";
+  el.className = "ex-stato " + (ok ? "ok" : "no");
+}
+function aggiornaStatiElenco() {
+  document.querySelectorAll("#exercise-groups .exercise-row").forEach(aggiornaStatoRiga);
+}
+
 function renderRigaEsercizio(ex, giorno, gruppo, chiave, bloccato, editMode, onChange) {
   const row = document.createElement("div");
   row.className = "exercise-row";
@@ -1036,7 +1066,7 @@ function renderRigaEsercizio(ex, giorno, gruppo, chiave, bloccato, editMode, onC
 
   let iconsHtml;
   if (!editMode) {
-    iconsHtml = `<span class="exercise-chevron">&#8250;</span>`;
+    iconsHtml = `<span class="ex-stato"></span>`;
   } else if (bloccato) {
     iconsHtml = `<div class="edit-icons"><span class="icon-btn icon-lock-sm">&#128274;</span></div>`;
   } else {
@@ -1052,6 +1082,8 @@ function renderRigaEsercizio(ex, giorno, gruppo, chiave, bloccato, editMode, onC
   `;
 
   if (!editMode) {
+    row._stato = () => statoEsercizio(ex, giorno, gruppo);
+    aggiornaStatoRiga(row);
     row.addEventListener("click", () => apriDettaglio(ex, giorno, gruppo));
   } else if (!bloccato) {
     row.querySelector('[data-action="sostituisci"]').addEventListener("click", ev => {

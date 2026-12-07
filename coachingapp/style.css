@@ -242,6 +242,9 @@ body {
 .exercise-name { font-weight: 700; font-size: 16px; line-height: 1.25; margin: 0; flex: 1; min-width: 0; }
 .exercise-sub { font-size: 13px; font-weight: 600; color: var(--text-secondary); margin: 0; white-space: nowrap; }
 .exercise-chevron { line-height: 1; }
+.ex-stato { width: 20px; flex-shrink: 0; text-align: center; font-weight: 800; font-size: 18px; line-height: 1; }
+.ex-stato.ok { color: #1f9d55; }
+.ex-stato.no { color: #d42a31; }
 .exercise-chevron { font-size: 18px; color: var(--text-muted); }
 
 .edit-icons { display: flex; justify-content: flex-end; gap: 6px; min-width: 58px; }
