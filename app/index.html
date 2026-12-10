@@ -8749,14 +8749,14 @@
   // cena): una per ogni combinazione DIVERSA trovata nella settimana (stessa combinazione su giorni
   // diversi conta una volta sola). La chiave di esclusione è calcolata dal contenuto, così resta
   // stabile tra una rigenerazione e l'altra se la combinazione non cambia.
-  function pgOpzioniDerivate_(plan, giorni, pasto, foodsById){
+  function pgOpzioniDerivate_(plan, giorni, pasto, foodsById, pesoMedioUovo){
     const viste = new Map();
     giorni.forEach(g => {
       const righe = ((plan[g] && plan[g][pasto]) || []).filter(r => foodsById[r.id]);
       if(!righe.length) return;
       const firma = pgFirmaCombo_(righe);
       if(viste.has(firma)) return;
-      viste.set(firma, righe.map(r => ({ id:r.id, nome:foodsById[r.id].nome, g:r.g })));
+      viste.set(firma, righe.map(r => ({ id:r.id, nome:foodsById[r.id].nome, g:r.g, nUova: pgEUovoIntero_(foodsById[r.id]) ? Math.max(1, Math.round(r.g / (pesoMedioUovo || 60))) : null })));
     });
     const opzioni = [];
     viste.forEach((righe, firma) => opzioni.push({ chiave: pasto + '|' + firma, righe }));
@@ -8795,7 +8795,7 @@
     const presetVerdureOlio = (imp.presetVerdureOlio || []).find(r => r.sesso === s) || { verdure:200, olio:10 };
 
     const derivati = {};
-    PG_PASTI_DERIVATI.forEach(pasto => { derivati[pasto] = pgOpzioniDerivate_(plan, giorni, pasto, foodsById); });
+    PG_PASTI_DERIVATI.forEach(pasto => { derivati[pasto] = pgOpzioniDerivate_(plan, giorni, pasto, foodsById, pesoMedioUovo); });
 
     const risPranzo = pgOpzioniFisse_(plan, giorni, 'Pranzo', foodsById, imp.presetCategoria || [], s, pesoMedioUovo);
     const risCena   = pgOpzioniFisse_(plan, giorni, 'Cena',   foodsById, imp.presetCategoria || [], s, pesoMedioUovo);
@@ -9021,7 +9021,7 @@
     </div>`;
   }
   function pgHtmlOpzioneDerivata_(o){
-    const elenco = o.righe.map(r => cpEsc(cpNomeSenzaMarca(r.nome)) + ' ' + cpFmt(r.g) + ' g').join(' + ');
+    const elenco = o.righe.map(r => cpEsc(cpNomeSenzaMarca(r.nome)) + ' ' + (r.nUova ? r.nUova + ' pz' : cpFmt(r.g) + ' g')).join(' + ');
     const titoloRiga = o.titoloPersonalizzato ? `<div class="pg-opzione-titolo-custom">Titolo nel PDF: ${cpEsc(o.titoloPersonalizzato)}</div>` : '';
     return `<div class="pg-opzione${o.escluso?' escluso':''}">
       <div class="pg-opzione-testo">${elenco}${titoloRiga}</div>
@@ -9110,7 +9110,7 @@
   function pgHtmlOpzioneDerivataStampa_(o, num){
     const titoloAuto = o.righe.map(r => cpEsc(cpNomeSenzaMix_(cpNomeSenzaMarca(r.nome)))).join(' + ');
     const titolo = o.titoloPersonalizzato ? cpEsc(o.titoloPersonalizzato) : titoloAuto;
-    const elenco = o.righe.map(r => `${cpEsc(cpNomeSenzaMix_(cpNomeSenzaMarca(r.nome)))} <span class="pg-g">${cpFmt(r.g)} g</span>`).join(' · ');
+    const elenco = o.righe.map(r => `${cpEsc(cpNomeSenzaMix_(cpNomeSenzaMarca(r.nome)))} <span class="pg-g">${r.nUova ? r.nUova + ' pz' : cpFmt(r.g) + ' g'}</span>`).join(' · ');
     return `<div class="pg-opzione">
       <div class="pg-opzione-num">${num}</div>
       <div class="pg-opzione-corpo">
@@ -9554,7 +9554,7 @@
   }
 
   function psTestoOpzione_(opzione){
-    return opzione.righe.map(r => `<b>${cpFmt(r.g)}g</b> ${cpEsc(cpNomeSenzaMix_(cpNomeSenzaMarca(r.nome)))}`).join(' + ');
+    return opzione.righe.map(r => r.nUova ? `<b>${r.nUova}</b> ${r.nUova === 1 ? 'uovo' : 'uova'}` : `<b>${cpFmt(r.g)}g</b> ${cpEsc(cpNomeSenzaMix_(cpNomeSenzaMarca(r.nome)))}`).join(' + ');
   }
 
   // Costruisce la griglia (etichetta pasto + 7 giorni) e l'eventuale postilla sulle opzioni libere.
@@ -9562,7 +9562,7 @@
     opts = opts || {};
     const VUOTO = opts.vuotoBianco ? '' : '—';
     const opzioniPerPasto = {};
-    PG_PASTI_DERIVATI.forEach(p => { opzioniPerPasto[p] = pgOpzioniDerivate_(plan, giorni, p, foodsById); });
+    PG_PASTI_DERIVATI.forEach(p => { opzioniPerPasto[p] = pgOpzioniDerivate_(plan, giorni, p, foodsById, pesoMedioUovo); });
 
     // Dopo cena compare solo se presente in almeno un giorno del piano (richiesta di Giovanni).
     let righeMeal = CP_MEALS.filter(m => m !== 'Dopo cena' || opzioniPerPasto['Dopo cena'].length > 0);
@@ -9604,7 +9604,7 @@
           // Piano personalizzato: ogni giorno mostra ciò che è stato davvero compilato, senza "Opzione N".
           const val = righeGiorno.filter(r => foodsById[r.id]);
           contenuto = val.length
-            ? `<div class="ps-entry-text">${psTestoOpzione_({ righe: val.map(r => ({ g:r.g, nome:foodsById[r.id].nome })) })}</div>`
+            ? `<div class="ps-entry-text">${psTestoOpzione_({ righe: val.map(r => ({ g:r.g, nome:foodsById[r.id].nome, nUova: pgEUovoIntero_(foodsById[r.id]) ? Math.max(1, Math.round(r.g / (pesoMedioUovo || 60))) : null })) })}</div>`
             : `<div class="ps-entry-text ps-vuoto">${VUOTO}</div>`;
         } else if(fisso){
           const testo = psOrdinaTestoPasto_(righeGiorno, foodsById, verdure, pesoMedioUovo);
