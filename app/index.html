@@ -3515,6 +3515,11 @@
     let s = (Math.round(v*10)/10).toString().replace('.', ',');
     return s;
   }
+  // Nel Confronto controlli il peso va scritto come nelle Misurazioni: 2 decimali, senza arrotondare a 1.
+  function fmtM(d, v){
+    if(d && d.key === 'peso' && v !== null && v !== undefined && v !== '') return (Math.round(v*100)/100).toFixed(2).replace('.', ',');
+    return fmt(v);
+  }
   function parseNum(v){
     if(v === '' || v === null || v === undefined) return null;
     if(typeof v === 'number') return isNaN(v) ? null : v;
@@ -4312,7 +4317,7 @@
         cat.defs.forEach(d => {
           const v = parseNum(row[d.field]);
           if(v === null) return;
-          html += `<tr><td class="cf-label">${d.label}</td><td class="cf-val">${v===null?'—':fmt(v)+' '+d.unit}</td></tr>`;
+          html += `<tr><td class="cf-label">${d.label}</td><td class="cf-val">${v===null?'—':fmtM(d,v)+' '+d.unit}</td></tr>`;
         });
       });
       html += `</tbody></table>`;
@@ -4349,12 +4354,12 @@
           const delta = last - first;
           const isGood = (d.good==='down' && delta<0) || (d.good==='up' && delta>0);
           deltaCls = delta===0 ? 'neutral' : (isGood ? 'good' : 'neutral');
-          deltaTxt = delta===0 ? 'invariato' : (delta<0?'−':'+') + fmt(Math.abs(delta));
+          deltaTxt = delta===0 ? 'invariato' : (delta<0?'−':'+') + fmtM(d, Math.abs(delta));
         }
         html += `<tr><td class="cf-label">${d.label}</td>`;
         vals.forEach((v,i) => {
           const isLast = i === vals.length-1;
-          html += `<td class="cf-val${isLast?'':' mid'}">${v===null?'—':fmt(v)}</td>`;
+          html += `<td class="cf-val${isLast?'':' mid'}">${v===null?'—':fmtM(d,v)}</td>`;
         });
         html += `<td class="cf-delta ${deltaCls}">${deltaTxt}</td></tr>`;
       });
@@ -4434,7 +4439,7 @@
           cat.defs.forEach(d => {
             const v = parseNum(row[d.field]);
             if(v === null) return;
-            h += `<tr><td class="lbl">${d.label}</td><td class="val">${v===null?'—':fmt(v)+' '+d.unit}</td></tr>`;
+            h += `<tr><td class="lbl">${d.label}</td><td class="val">${v===null?'—':fmtM(d,v)+' '+d.unit}</td></tr>`;
           });
           return h;
         }).join('') + `</tbody></table>`;
@@ -4457,12 +4462,12 @@
               const delta = last - first;
               const isGood = (d.good==='down' && delta<0) || (d.good==='up' && delta>0);
               deltaCls = delta===0 ? 'neutral' : (isGood ? 'good' : 'neutral');
-              deltaTxt = delta===0 ? 'invariato' : (delta<0?'−':'+') + fmt(Math.abs(delta));
+              deltaTxt = delta===0 ? 'invariato' : (delta<0?'−':'+') + fmtM(d, Math.abs(delta));
             }
             h += `<tr><td class="lbl">${d.label}</td>`;
             vals.forEach((v,i) => {
               const isLast = i === vals.length-1;
-              h += `<td class="val${isLast?'':' mid'}">${v===null?'—':fmt(v)}</td>`;
+              h += `<td class="val${isLast?'':' mid'}">${v===null?'—':fmtM(d,v)}</td>`;
             });
             h += `<td class="delta ${deltaCls}">${deltaTxt}</td></tr>`;
           });
