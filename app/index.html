@@ -2531,6 +2531,7 @@
           <select id="nutri-split-left-select" onchange="nutriSplitLeft=this.value; renderNutriSplitPanes_();">
             <option value="panoramica">Panoramica</option>
             <option value="anamnesi" selected>Anamnesi</option>
+            <option value="controlli">Controlli (visite)</option>
             <option value="piano">Piano alimentare</option>
             <option value="creapiano">Crea piano</option>
             <option value="pianogenerico">Piano Generico</option>
@@ -2544,6 +2545,7 @@
           <select id="nutri-split-right-select" onchange="nutriSplitRight=this.value; renderNutriSplitPanes_();">
             <option value="panoramica">Panoramica</option>
             <option value="anamnesi">Anamnesi</option>
+            <option value="controlli">Controlli (visite)</option>
             <option value="piano">Piano alimentare</option>
             <option value="creapiano" selected>Crea piano</option>
             <option value="pianogenerico">Piano Generico</option>
@@ -2657,6 +2659,9 @@
           </div>
         </div>
       </div>
+
+      <!-- Contenitore usato solo in vista divisa: ospita i Controlli (visite) accanto all'Anamnesi -->
+      <div class="tab-panel" id="tab-controlli"></div>
 
       <!-- ---- PIANO ALIMENTARE ---- -->
       <div class="tab-panel" id="tab-piano">
@@ -10675,7 +10680,29 @@
     anSheet = name;
     document.querySelectorAll('.an-tab').forEach(function(t){ t.classList.toggle('active', t.dataset.anTab === name); });
     document.getElementById('an-body-anamnesi').style.display = name === 'anamnesi' ? '' : 'none';
-    document.getElementById('an-body-controlli').style.display = name === 'controlli' ? '' : 'none';
+    var bc = document.getElementById('an-body-controlli');
+    var separato = bc.parentNode && bc.parentNode.id === 'tab-controlli';
+    bc.style.display = (separato || name === 'controlli') ? '' : 'none';
+  }
+  // Vista divisa con "Controlli (visite)": i Controlli passano in un pannello a parte, così si può
+  // avere l'anamnesi della prima visita da un lato e i controlli dall'altro. Fuori da questo caso
+  // tornano nella scheda Anamnesi, con le due linguette di sempre.
+  function anSyncControlliSplit_(){
+    var bc = document.getElementById('an-body-controlli');
+    var pa = document.getElementById('tab-anamnesi');
+    var pc = document.getElementById('tab-controlli');
+    if(!bc || !pa || !pc) return;
+    var separato = nutriSplitOn && (nutriSplitLeft === 'controlli' || nutriSplitRight === 'controlli');
+    var tabCtrl = document.querySelector('.an-tab[data-an-tab="controlli"]');
+    if(separato){
+      if(bc.parentNode !== pc) pc.appendChild(bc);
+      if(anSheet !== 'anamnesi') anSheet = 'anamnesi';
+      if(tabCtrl) tabCtrl.style.display = 'none';
+    } else {
+      if(bc.parentNode !== pa) pa.appendChild(bc);
+      if(tabCtrl) tabCtrl.style.display = '';
+    }
+    anSetSheet(anSheet);
   }
 
   function anNuovoControlloClick_(){
@@ -10716,7 +10743,7 @@
     if(name==='pianosettimanale') renderPianoSettimanaleTab();
     if(name==='misurazioni'){ misInitSeNecessario_(); renderMisCategorie(); renderBigChart(); renderSparkGrid(); }
     if(name==='confronto') renderCompareTable();
-    if(name==='anamnesi') renderAnamnesiTab();
+    if(name==='anamnesi' || name==='controlli') renderAnamnesiTab();
   }
 
   /* ================= VISTA DIVISA (split screen) — lato nutrizionista ================= */
@@ -10746,6 +10773,7 @@
       renderNutriSplitPanes_();
     } else {
       document.querySelectorAll('#view-nutri .tab-panel').forEach(p => p.classList.remove('split-pane-left', 'split-pane-right'));
+      anSyncControlliSplit_();
     }
   }
   function renderNutriSplitPanes_(){
@@ -10754,6 +10782,7 @@
     const rightEl = document.getElementById('tab-'+nutriSplitRight);
     if(leftEl) leftEl.classList.add('split-pane-left');
     if(rightEl) rightEl.classList.add('split-pane-right');
+    anSyncControlliSplit_();
     renderNutriTabContent_(nutriSplitLeft);
     renderNutriTabContent_(nutriSplitRight);
   }
